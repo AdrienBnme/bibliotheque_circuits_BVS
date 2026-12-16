@@ -12,6 +12,11 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <meta name="theme-color" content="#051417">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Circuits BVS">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
 .fleche-sens { background: none; border: 0; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff); -webkit-filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff); }
 .fleche-sens svg { display: block; }
@@ -103,6 +108,28 @@ main{padding:22px 0 60px}
 .aide a{color:inherit}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#141416;color:#fff;padding:10px 18px;border-radius:10px;z-index:2000;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
+/* Favoris */
+.grid li{position:relative}
+.etoile{position:absolute;top:6px;right:6px;width:40px;height:40px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;cursor:pointer;background:rgba(5,20,23,.72);color:#fff;z-index:2;-webkit-tap-highlight-color:transparent}
+.etoile svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.etoile[aria-pressed=true]{color:var(--orange)}
+.etoile[aria-pressed=true] svg,.fbar #ffav[aria-pressed=true] svg{fill:var(--orange);stroke:var(--orange)}
+.fbar #ffav{display:inline-flex;align-items:center;gap:6px}
+.fbar #ffav svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round}
+.chip.fav{display:inline-flex;align-items:center;gap:6px}
+.chip.fav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round}
+.chip.fav[aria-pressed=true] svg{fill:currentColor}
+/* Bandeau d'installation */
+#installe{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:900;max-width:560px;margin:0 auto;background:var(--noir);color:#fff;border:2px solid var(--orange);border-radius:16px;padding:12px 44px 12px 12px;display:none;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:15px;line-height:1.4}
+#installe.on{display:flex}
+#installe img{width:48px;height:48px;border-radius:11px;flex:none}
+#installe b{display:block;font-size:16px}
+#installe p{margin:2px 0 0;opacity:.9}
+#installe .partage{display:inline-block;width:18px;height:18px;vertical-align:-3px;fill:none;stroke:var(--orange);stroke-width:2.2}
+#installe .go{margin-top:8px;height:40px;padding:0 16px;border-radius:10px;border:0;background:var(--orange);color:var(--noir);font-weight:700;cursor:pointer}
+#installe .x{position:absolute;top:4px;right:4px;width:40px;height:40px;border:0;background:none;color:#fff;font-size:24px;line-height:1;cursor:pointer;opacity:.8}
+body.avec-bandeau main{padding-bottom:150px}
+body.avec-bandeau .toast{bottom:160px}
 footer{color:var(--mute);font-size:13px;padding:0 0 30px}
 @media(max-width:600px){.fhead .num{font-size:44px;min-width:70px;height:70px}.btn{flex:1 1 auto;justify-content:center}}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
@@ -123,6 +150,7 @@ footer{color:var(--mute);font-size:13px;padding:0 0 30px}
     <button class="chip" data-f="s" aria-pressed="false">&lt; 60 km</button>
     <button class="chip" data-f="m" aria-pressed="false">60–90 km</button>
     <button class="chip" data-f="l" aria-pressed="false">&gt; 90 km</button>
+    <button class="chip fav" id="favs" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>Mes favoris</button>
     <select class="chip" id="tri" aria-label="Trier">
      <option value="numero">Tri : numéro</option>
      <option value="distanceKm">Tri : distance</option>
@@ -144,6 +172,7 @@ footer{color:var(--mute);font-size:13px;padding:0 0 30px}
  <div class="fbar"><div class="wrap">
   <button id="retour" aria-label="Retour à la liste">← Liste</button>
   <span class="sp"></span>
+  <button id="ffav" aria-pressed="false" aria-label="Ajouter aux favoris"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span id="ffavTxt">Favori</span></button>
   <button id="prec" aria-label="Circuit précédent">‹</button>
   <button id="suiv" aria-label="Circuit suivant">›</button>
  </div></div>
@@ -184,6 +213,15 @@ footer{color:var(--mute);font-size:13px;padding:0 0 30px}
  </div>
 </section>
 <div class="toast" id="toast"></div>
+<div id="installe" role="region" aria-label="Installer l'appli">
+ <img src="img/apple-touch-icon.png" alt="">
+ <div>
+  <b>Ajoute les circuits à ton écran d'accueil</b>
+  <p id="installeTxt"></p>
+  <button class="go" id="installeGo" hidden>Installer l'appli</button>
+ </div>
+ <button class="x" id="installeX" aria-label="Fermer et ne plus afficher">×</button>
+</div>
 
 <script>
 // Si le script principal ne peut pas tourner (navigateur trop ancien), on l'explique au lieu de rester sur « Chargement… »
@@ -197,6 +235,22 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 const fmt = n => n == null ? '–' : n.toLocaleString('fr-FR');
 let circuits = [], filtre = 'all', courant = null, gpxTxt = null, carte = null, couche = null;
 let avecIbp = false;
+const ETOILE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
+// Favoris : numéros des circuits enregistrés sur le téléphone (localStorage « bvs-favoris »)
+let favoris = [], seulFavoris = false;
+try { favoris = (JSON.parse(localStorage.getItem('bvs-favoris')) || []).map(Number); } catch (e) {}
+try { seulFavoris = localStorage.getItem('bvs-seul-favoris') === '1'; } catch (e) {}
+const estFavori = n => favoris.indexOf(n) >= 0;
+function basculerFavori(n) {
+  if (estFavori(n)) favoris = favoris.filter(x => x !== n); else favoris.push(n);
+  try { localStorage.setItem('bvs-favoris', JSON.stringify(favoris)); } catch (e) {}
+  toast(estFavori(n) ? `Circuit ${n} ajouté aux favoris` : `Circuit ${n} retiré des favoris`);
+  rendreListe(); majFavoriFiche();
+}
+function majFavoriFiche() {
+  if (!courant) return; const f = estFavori(courant.numero);
+  $('#ffav').setAttribute('aria-pressed', f); $('#ffav').setAttribute('aria-label', f ? 'Retirer des favoris' : 'Ajouter aux favoris');
+}
 
 function miniature(pts) {
   if (!pts || !pts.length) return '';
@@ -224,6 +278,7 @@ function visibles() {
   const q = $('#q').value.trim().toLowerCase();
   const tri = $('#tri').value;
   return circuits.filter(c => {
+    if (seulFavoris && !estFavori(c.numero)) return false;
     if (filtre === 's' && c.distanceKm >= 60) return false;
     if (filtre === 'm' && (c.distanceKm < 60 || c.distanceKm > 90)) return false;
     if (filtre === 'l' && c.distanceKm <= 90) return false;
@@ -236,10 +291,13 @@ function visibles() {
 function rendreListe() {
   const v = visibles();
   $('#count').textContent = `${v.length} circuit${v.length > 1 ? 's' : ''}` + (v.length !== circuits.length ? ` sur ${circuits.length}` : '');
-  $('#liste').innerHTML = v.length ? v.map(c => `<li><a class="card" href="#c${c.numero}">
+  $('#favs').setAttribute('aria-pressed', seulFavoris);
+  $('#liste').innerHTML = v.length ? v.map(c => `<li><button class="etoile" data-fav="${c.numero}" aria-pressed="${estFavori(c.numero)}" aria-label="${estFavori(c.numero) ? 'Retirer' : 'Ajouter'} le circuit ${c.numero} ${estFavori(c.numero) ? 'des' : 'aux'} favoris">${ETOILE}</button><a class="card" href="#c${c.numero}">
     <div class="num">${esc(c.numero)}</div>
     <div><h2>${esc(c.nom)}</h2><div class="kpis"><div class="kpi"><b>${fmt(c.distanceKm)}</b><span>km</span></div><div class="kpi"><b>${fmt(c.denivelePositif)}</b><span>m D+</span></div>${avecIbp ? `<div class="kpi ibp"><b>${c.ibp != null ? fmt(c.ibp) : '–'}</b><span>IBP</span></div>` : ''}</div></div>
-    ${miniature(c.apercu)}</a></li>`).join('') : '<li class="empty">Aucun circuit ne correspond.</li>';
+    ${miniature(c.apercu)}</a></li>`).join('')
+    : seulFavoris && !favoris.length ? '<li class="empty">Pas encore de favori : touche l\'étoile d\'un circuit pour le retrouver ici.</li>'
+    : '<li class="empty">Aucun circuit ne correspond.</li>';
 }
 
 // Chargement d'un fichier texte : XMLHttpRequest marche sur tous les navigateurs, même anciens
@@ -326,6 +384,7 @@ async function ouvrir(num) {
     .map(([v, l]) => `<div class="stat"><div class="big">${esc(v)}</div><span>${esc(l)}</span></div>`).join('');
   $('#dl').href = encodeURI(c.fichier); $('#dl').setAttribute('download', `BVS ${c.numero} - ${c.nom}.gpx`);
   $('#gmaps').href = `https://www.google.com/maps/search/?api=1&query=${c.depart[0]},${c.depart[1]}`;
+  majFavoriFiche();
   $('#aideGarmin').classList.remove('on'); $('#fiche').classList.add('open'); document.body.style.overflow = 'hidden'; $('#fiche').scrollTop = 0;
   if (!carte && L_) {
     carte = L_.map('carte', { scrollWheelZoom: false });
@@ -387,6 +446,9 @@ $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { const v = vi
 $('#tri').addEventListener('change', rendreListe);
 $('#chips').addEventListener('click', e => { const b = e.target.closest('button[data-f]'); if (!b) return; filtre = b.dataset.f;
   document.querySelectorAll('#chips button').forEach(x => x.setAttribute('aria-pressed', x === b)); rendreListe(); });
+$('#liste').addEventListener('click', e => { const b = e.target.closest('button[data-fav]'); if (!b) return; e.preventDefault(); basculerFavori(+b.dataset.fav); });
+$('#favs').addEventListener('click', () => { seulFavoris = !seulFavoris; try { localStorage.setItem('bvs-seul-favoris', seulFavoris ? '1' : '0'); } catch (e) {} rendreListe(); });
+$('#ffav').addEventListener('click', () => { if (courant) basculerFavori(courant.numero); });
 $('#retour').addEventListener('click', () => { history.length > 1 && /^#c/.test(location.hash) ? (location.hash = '') : fermer(); });
 $('#prec').addEventListener('click', () => voisin(-1));
 $('#suiv').addEventListener('click', () => voisin(1));
@@ -436,6 +498,45 @@ $('#partage').addEventListener('click', async () => { const u = location.href.sp
   catch (e) { try { await navigator.clipboard.writeText(u); toast('Lien copié'); } catch (e2) { toast(u); } } });
 document.addEventListener('keydown', e => { if (!courant) return; if (e.key === 'Escape') location.hash = ''; if (e.key === 'ArrowLeft') voisin(-1); if (e.key === 'ArrowRight') voisin(1); });
 window.addEventListener('hashchange', route);
+
+// Bandeau « Ajouter à l'écran d'accueil » : sur téléphone seulement, pas si l'appli est déjà installée, fermé une fois pour toutes
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+(function () {
+  let ferme = false; try { ferme = localStorage.getItem('bvs-installe-ferme') === '1'; } catch (e) {}
+  const installee = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
+  if (ferme || installee) return;
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /Android/i.test(ua);
+  if (!ios && !android) return;
+  const bandeau = $('#installe'), txt = $('#installeTxt'), go = $('#installeGo');
+  const montrer = () => { bandeau.classList.add('on'); document.body.classList.add('avec-bandeau'); };
+  const cacher = () => { bandeau.classList.remove('on'); document.body.classList.remove('avec-bandeau'); };
+  $('#installeX').addEventListener('click', () => { cacher(); try { localStorage.setItem('bvs-installe-ferme', '1'); } catch (e) {} });
+  if (ios) {
+    const icone = '<svg class="partage" viewBox="0 0 24 24" aria-label="Partager"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>';
+    txt.innerHTML = /CriOS|FxiOS|EdgiOS/.test(ua)
+      ? `Touche ${icone} <b style="display:inline;font-size:inherit">Partager</b> puis <b style="display:inline;font-size:inherit">Sur l'écran d'accueil</b>. Si tu ne le vois pas, ouvre ce site dans Safari.`
+      : `Dans Safari, touche ${icone} <b style="display:inline;font-size:inherit">Partager</b> en bas de l'écran, puis <b style="display:inline;font-size:inherit">Sur l'écran d'accueil</b>.`;
+    setTimeout(montrer, 1500);
+    return;
+  }
+  // Android : invite d'installation native quand le navigateur la propose, sinon consigne du menu
+  let invite = null;
+  txt.textContent = "Ouvre le menu ⋮ du navigateur puis « Ajouter à l'écran d'accueil » (ou « Installer l'appli »).";
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); invite = e;
+    txt.textContent = "Retrouve tous les circuits du club en un geste, comme une appli.";
+    go.hidden = false; montrer();
+  });
+  go.addEventListener('click', () => {
+    if (!invite) return; invite.prompt();
+    invite.userChoice.then(r => { if (r && r.outcome === 'accepted') cacher(); invite = null; go.hidden = true;
+      txt.textContent = "Tu pourras l'installer plus tard depuis le menu ⋮ du navigateur."; }).catch(() => {});
+  });
+  window.addEventListener('appinstalled', cacher);
+  setTimeout(() => { if (!bandeau.classList.contains('on')) montrer(); }, 3000);
+})();
 
 charger('circuits.json?v=' + Date.now()).then(t => JSON.parse(t)).then(d => {
   circuits = d.circuits || [];
