@@ -158,14 +158,26 @@ footer{color:var(--mute);font-size:13px;padding:0 0 30px}
    <a class="btn" id="gmaps" target="_blank" rel="noopener">Départ dans Maps</a>
   </div>
   <div class="aide" id="aideGarmin" role="status">
-   <h3>Pour l'envoyer sur ton compteur Garmin</h3>
-   <ol>
-    <li>Le fichier <b id="garminFichier"></b> est dans tes téléchargements et la page <a href="https://connect.garmin.com/modern/courses" target="_blank" rel="noopener">Parcours de Garmin Connect</a> s'est ouverte (connecte-toi si besoin).</li>
-    <li>Clique sur <b>Importer</b>, choisis ce fichier, puis <b>Cyclisme sur route</b>.</li>
-    <li>Clique sur <b>Enregistrer le nouveau parcours</b>.</li>
-    <li>Clique sur <b>Envoyer vers l'appareil</b>, puis synchronise ton compteur avec l'appli Garmin Connect.</li>
-   </ol>
-   <p>Garmin ne permet pas à un site d'envoyer un parcours directement : l'import se fait une fois, ensuite le parcours reste dans ton compte. Sur téléphone, c'est plus simple depuis un ordinateur.</p>
+   <div id="aideTel">
+    <h3>Pour l'envoyer sur ton compteur Garmin</h3>
+    <ol>
+     <li id="etapePartage">Dans le menu de partage, choisis l'appli <b>Connect</b> (Garmin Connect). Si elle n'apparaît pas, ferme le menu : le fichier <b class="garminFichier"></b> est alors téléchargé, ouvre-le et choisis Garmin Connect.</li>
+     <li id="etapeFichier">Ouvre le fichier <b class="garminFichier"></b> qui vient d'être téléchargé et choisis l'appli <b>Connect</b> (Garmin Connect).</li>
+     <li>Dans l'appli, choisis <b>Cyclisme sur route</b> et enregistre le parcours.</li>
+     <li>Touche <b>Envoyer vers l'appareil</b> : le parcours arrive sur ton compteur à la prochaine synchronisation.</li>
+    </ol>
+    <p>Si ton téléphone ne propose pas Garmin Connect, importe le fichier depuis un ordinateur sur la <a href="https://connect.garmin.com/modern/courses" target="_blank" rel="noopener">page Parcours de Garmin Connect</a>.</p>
+   </div>
+   <div id="aideOrdi">
+    <h3>Pour l'envoyer sur ton compteur Garmin</h3>
+    <ol>
+     <li>Le fichier <b class="garminFichier"></b> est dans tes téléchargements et la page <a href="https://connect.garmin.com/modern/courses" target="_blank" rel="noopener">Parcours de Garmin Connect</a> s'est ouverte (connecte-toi si besoin).</li>
+     <li>Clique sur <b>Importer</b>, choisis ce fichier, puis <b>Cyclisme sur route</b>.</li>
+     <li>Clique sur <b>Enregistrer le nouveau parcours</b>.</li>
+     <li>Clique sur <b>Envoyer vers l'appareil</b>, puis synchronise ton compteur avec l'appli Garmin Connect.</li>
+    </ol>
+    <p>Garmin ne permet pas à un site d'envoyer un parcours directement : l'import se fait une fois, ensuite le parcours reste dans ton compte.</p>
+   </div>
   </div>
  </div>
 </section>
@@ -177,7 +189,7 @@ footer{color:var(--mute);font-size:13px;padding:0 0 30px}
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => n == null ? '–' : n.toLocaleString('fr-FR');
-let circuits = [], filtre = 'all', courant = null, carte = null, couche = null;
+let circuits = [], filtre = 'all', courant = null, gpxTxt = null, carte = null, couche = null;
 let avecIbp = false;
 
 function miniature(pts) {
@@ -295,10 +307,11 @@ async function ouvrir(num) {
     L_.control.layers(fonds, null, { position: 'topright' }).addTo(carte);
     carte.on('baselayerchange', e => { try { localStorage.setItem('bvs-fond', e.name); } catch (er) {} });
   }
-  profilData = null; dessinerProfil();
+  profilData = null; gpxTxt = null; dessinerProfil();
   try {
     const txt = await (await fetch(encodeURI(c.fichier))).text();
     if (courant !== c) return;
+    gpxTxt = txt;
     const pts = lireGpx(txt); const km = [0];
     for (let i = 1; i < pts.length; i++) km.push(km[i-1] + hav(pts[i-1], pts[i]) / 1000);
     profilData = { pts: pts.map(p => [p[0], p[1]]), km, ele: pts.map(p => p[2]) };
@@ -338,11 +351,27 @@ $('#chips').addEventListener('click', e => { const b = e.target.closest('button[
 $('#retour').addEventListener('click', () => { history.length > 1 && /^#c/.test(location.hash) ? (location.hash = '') : fermer(); });
 $('#prec').addEventListener('click', () => voisin(-1));
 $('#suiv').addEventListener('click', () => voisin(1));
+function aideGarmin(tel, partage) {
+  $('#etapePartage').hidden = !partage; $('#etapeFichier').hidden = !!partage;
+  const nom = $('#dl').getAttribute('download');
+  document.querySelectorAll('.garminFichier').forEach(e => e.textContent = nom);
+  $('#aideTel').hidden = !tel; $('#aideOrdi').hidden = tel;
+  $('#aideGarmin').classList.add('on'); $('#aideGarmin').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
 $('#garmin').addEventListener('click', () => {
+  const tel = matchMedia('(pointer:coarse)').matches;
+  if (tel) {
+    // Téléphone : menu Partager avec le GPX pour choisir l'appli Garmin Connect (si le navigateur l'accepte)
+    const f = gpxTxt && typeof File === 'function' ? new File([gpxTxt], $('#dl').getAttribute('download'), { type: 'application/gpx+xml' }) : null;
+    let ok = false; try { ok = !!(f && navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) {}
+    if (ok) {
+      aideGarmin(true, true);
+      navigator.share({ files: [f] }).catch(() => $('#dl').click());
+    } else { $('#dl').click(); aideGarmin(true, false); }
+    return;
+  }
   window.open('https://connect.garmin.com/modern/courses', '_blank', 'noopener');
-  $('#dl').click();
-  $('#garminFichier').textContent = $('#dl').getAttribute('download');
-  $('#aideGarmin').classList.add('on'); $('#aideGarmin').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+  $('#dl').click(); aideGarmin(false); });
 $('#partage').addEventListener('click', async () => { const u = location.href.split('#')[0] + '#c' + courant.numero;
   try { if (navigator.share) await navigator.share({ title: `Circuit ${courant.numero} · ${courant.nom}`, url: u }); else { await navigator.clipboard.writeText(u); toast('Lien copié'); } }
   catch { try { await navigator.clipboard.writeText(u); toast('Lien copié'); } catch { toast(u); } } });
