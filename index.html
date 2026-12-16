@@ -44,7 +44,7 @@ select.chip option{color:#141416}
 main{padding:22px 0 60px}
 .count{color:var(--mute);margin:0 0 14px;font-size:15px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;list-style:none;margin:0;padding:0}
-.card{display:grid;grid-template-columns:auto minmax(0,1fr) 84px;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;text-decoration:none;transition:transform .12s,box-shadow .12s}
+.card{display:grid;grid-template-columns:auto minmax(0,1fr) 96px;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;text-decoration:none;transition:transform .12s,box-shadow .12s}
 .card:hover{border-color:var(--orange);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.08)}
 .num{font-size:40px;color:var(--noir);background:var(--orange);box-shadow:inset 0 -4px 0 rgba(5,20,23,.18);border-radius:12px;min-width:64px;height:64px;display:grid;place-items:center;padding:0 8px}
 .card h2{font-size:22px;margin:0 0 4px}
@@ -55,8 +55,12 @@ main{padding:22px 0 60px}
 .kpi b{display:block;font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:700;font-size:24px;color:var(--ink)}
 .kpi span{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
 .kpi.ibp b{color:var(--orange2)}
-.mini{width:84px;height:64px}
-.mini path{fill:none;stroke:var(--trait);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.mini{position:relative;width:96px;height:80px;overflow:hidden;border-radius:10px;border:1px solid var(--line);background:#e8e4da}
+.mini img{position:absolute;max-width:none;filter:saturate(.75)}
+.mini svg{position:absolute;inset:0;width:100%;height:100%}
+.mini path{fill:none;stroke:#e08e00;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.mini path.halo{stroke:#051417;stroke-width:5;opacity:.85}
+@media(prefers-color-scheme:dark){.mini img{filter:saturate(.75) brightness(.85)}}
 .empty{padding:40px 0;text-align:center;color:var(--mute)}
 
 /* Fiche circuit */
@@ -160,14 +164,23 @@ let avecIbp = false;
 
 function miniature(pts) {
   if (!pts?.length) return '';
-  const k = Math.cos(pts[0][0] * Math.PI / 180);
-  const xs = pts.map(p => p[1] * k), ys = pts.map(p => -p[0]);
-  const x0 = Math.min(...xs), y0 = Math.min(...ys);
-  const s = Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0) || 1;
-  const W = 84, H = 64, m = 4, sc = Math.min((W - 2*m) / (Math.max(...xs) - x0 || 1e-9), (H - 2*m) / (Math.max(...ys) - y0 || 1e-9));
-  const ox = (W - (Math.max(...xs) - x0) * sc) / 2, oy = (H - (Math.max(...ys) - y0) * sc) / 2;
-  const d = pts.map((p, i) => (i ? 'L' : 'M') + ((xs[i] - x0) * sc + ox).toFixed(1) + ' ' + ((ys[i] - y0) * sc + oy).toFixed(1)).join('');
-  return `<svg class="mini" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${d}"/></svg>`;
+  // Miniature sur fond OpenStreetMap : projection Web Mercator, zoom fractionnel pour cadrer le tracé
+  const W = 96, H = 80, m = 7, T = 256;
+  const merc = (lat, lon, z) => { const n = T * 2 ** z, s = Math.sin(lat * Math.PI / 180);
+    return [(lon + 180) / 360 * n, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n]; };
+  const p0 = pts.map(p => merc(p[0], p[1], 0));
+  const xs = p0.map(p => p[0]), ys = p0.map(p => p[1]);
+  const bw = Math.max(...xs) - Math.min(...xs) || 1e-9, bh = Math.max(...ys) - Math.min(...ys) || 1e-9;
+  const zf = Math.min(16, Math.log2(Math.min((W - 2*m) / bw, (H - 2*m) / bh)));
+  const z = Math.max(0, Math.ceil(zf)), s = 2 ** (zf - z), f = 2 ** z;
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2 * f, cy = (Math.min(...ys) + Math.max(...ys)) / 2 * f;
+  const x0 = cx - W / 2 / s, y0 = cy - H / 2 / s;
+  let tuiles = '';
+  for (let tx = Math.floor(x0 / T); tx <= Math.floor((x0 + W / s) / T); tx++)
+    for (let ty = Math.floor(y0 / T); ty <= Math.floor((y0 + H / s) / T); ty++)
+      tuiles += `<img src="https://tile.openstreetmap.org/${z}/${tx}/${ty}.png" alt="" loading="lazy" style="left:${((tx*T - x0) * s).toFixed(1)}px;top:${((ty*T - y0) * s).toFixed(1)}px;width:${(T*s).toFixed(1)}px;height:${(T*s).toFixed(1)}px">`;
+  const d = p0.map((p, i) => (i ? 'L' : 'M') + ((p[0]*f - x0) * s).toFixed(1) + ' ' + ((p[1]*f - y0) * s).toFixed(1)).join('');
+  return `<div class="mini" aria-hidden="true">${tuiles}<svg viewBox="0 0 ${W} ${H}"><path class="halo" d="${d}"/><path d="${d}"/></svg></div>`;
 }
 
 function visibles() {
@@ -301,7 +314,7 @@ window.addEventListener('hashchange', route);
 fetch('circuits.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
   circuits = d.circuits || [];
   avecIbp = circuits.some(c => c.ibp != null);
-  if (d.misAJour) $('#maj').textContent = `Catalogue mis à jour le ${new Date(d.misAJour).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}.`;
+  if (d.misAJour) $('#maj').textContent = `Catalogue mis à jour le ${new Date(d.misAJour).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}. Fonds de carte © contributeurs OpenStreetMap.`;
   rendreListe(); route();
 }).catch(() => { $('#count').textContent = 'Impossible de charger la liste des circuits.'; });
 }
