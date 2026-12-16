@@ -727,7 +727,7 @@ function messageWhatsApp(c) {
   const lignes = ['🚴 *' + jour + ' – Groupe ' + groupe + '*', 'Circuit n°' + c.numero + ' – ' + c.nom, '📏 ' + chiffres.join(' · ')];
   const m = /Itinéraire\s*:\s*(.+)/.exec(c.description || '');
   if (m) lignes.push('🛣 ' + m[1].trim().replace(/\s+-\s+/g, ' – '));
-  lignes.push('👉 ' + location.href.split('#')[0] + '#c' + c.numero, 'Bonne sortie à tous !');
+  lignes.push('👉 ' + location.origin + location.pathname + '#c' + c.numero, 'Bonne sortie à tous !');
   return lignes.join('\n');
 }
 ['waJour', 'waGroupe'].forEach(id => {
