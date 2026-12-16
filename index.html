@@ -50,8 +50,8 @@ main{padding:22px 0 60px}
 .card h2{font-size:22px;margin:0 0 4px}
 .meta{color:var(--mute);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 12px}
 .meta b{color:var(--ink);font-weight:600}
-.kpis{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
-.kpi{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px 9px 4px;line-height:1.05;text-align:center;min-width:56px}
+.kpis{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px 6px 4px;line-height:1.05;text-align:center;min-width:48px}
 .kpi b{display:block;font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:700;font-size:24px;color:var(--ink)}
 .kpi span{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
 .kpi.ibp b{color:var(--orange2)}
@@ -60,6 +60,7 @@ main{padding:22px 0 60px}
 .mini svg{position:absolute;inset:0;width:100%;height:100%}
 .mini path{fill:none;stroke:#e08e00;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
 .mini path.halo{stroke:#051417;stroke-width:5;opacity:.85}
+@media(max-width:460px){.card{gap:10px;padding:12px;grid-template-columns:auto minmax(0,1fr) 80px}.card .num{font-size:32px;min-width:52px;height:52px}.mini{width:80px;height:72px}.kpis{flex-wrap:nowrap;gap:4px}.kpi{min-width:0;flex:1 1 0;padding:3px 3px 4px}.kpi b{font-size:19px}.kpi span{font-size:10px;letter-spacing:0}}
 @media(prefers-color-scheme:dark){.mini img{filter:saturate(.75) brightness(.85)}}
 .empty{padding:40px 0;text-align:center;color:var(--mute)}
 
@@ -165,7 +166,8 @@ let avecIbp = false;
 function miniature(pts) {
   if (!pts?.length) return '';
   // Miniature sur fond OpenStreetMap : projection Web Mercator, zoom fractionnel pour cadrer le tracé
-  const W = 96, H = 80, m = 7, T = 256;
+  const petit = matchMedia('(max-width:460px)').matches;
+  const W = petit ? 80 : 96, H = petit ? 72 : 80, m = 7, T = 256;
   const merc = (lat, lon, z) => { const n = T * 2 ** z, s = Math.sin(lat * Math.PI / 180);
     return [(lon + 180) / 360 * n, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n]; };
   const p0 = pts.map(p => merc(p[0], p[1], 0));
