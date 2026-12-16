@@ -351,27 +351,47 @@ $('#chips').addEventListener('click', e => { const b = e.target.closest('button[
 $('#retour').addEventListener('click', () => { history.length > 1 && /^#c/.test(location.hash) ? (location.hash = '') : fermer(); });
 $('#prec').addEventListener('click', () => voisin(-1));
 $('#suiv').addEventListener('click', () => voisin(1));
-function aideGarmin(tel, partage) {
+// Fichier simplifié pour Garmin Connect : nom sans accents ni espaces, pas de description (les emojis font échouer l'import), points en double retirés
+const sansAccents = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\x20-\x7e]/g, '').trim();
+function fichierGarmin() {
+  const c = courant, nom = sansAccents(`BVS ${c.numero} - ${c.nom}`).replace(/[<>&"]/g, '');
+  const fichier = nom.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.gpx';
+  if (!gpxTxt) return null;
+  const pts = [];
+  for (const p of lireGpx(gpxTxt)) if (!pts.length || hav(pts.at(-1), p) >= 2) pts.push(p);
+  if (pts.length < 2) return null;
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Circuits BVS" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${nom}</name></metadata>\n<trk><name>${nom}</name><type>cycling</type><trkseg>\n`
+    + pts.map(p => `<trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}">${p[2] != null && Number.isFinite(p[2]) ? `<ele>${p[2].toFixed(1)}</ele>` : ''}</trkpt>`).join('\n')
+    + `\n</trkseg></trk>\n</gpx>\n`;
+  return { fichier, xml };
+}
+function telechargerGarmin(g) {
+  if (!g) { $('#dl').click(); return; }
+  const u = URL.createObjectURL(new Blob([g.xml], { type: 'application/gpx+xml' }));
+  const a = document.createElement('a'); a.href = u; a.download = g.fichier; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 10000);
+}
+function aideGarmin(tel, partage, g) {
   $('#etapePartage').hidden = !partage; $('#etapeFichier').hidden = !!partage;
-  const nom = $('#dl').getAttribute('download');
+  const nom = g ? g.fichier : $('#dl').getAttribute('download');
   document.querySelectorAll('.garminFichier').forEach(e => e.textContent = nom);
   $('#aideTel').hidden = !tel; $('#aideOrdi').hidden = tel;
   $('#aideGarmin').classList.add('on'); $('#aideGarmin').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 $('#garmin').addEventListener('click', () => {
-  const tel = matchMedia('(pointer:coarse)').matches;
+  const tel = matchMedia('(pointer:coarse)').matches, g = fichierGarmin();
   if (tel) {
     // Téléphone : menu Partager avec le GPX pour choisir l'appli Garmin Connect (si le navigateur l'accepte)
-    const f = gpxTxt && typeof File === 'function' ? new File([gpxTxt], $('#dl').getAttribute('download'), { type: 'application/gpx+xml' }) : null;
+    const f = g && typeof File === 'function' ? new File([g.xml], g.fichier, { type: 'application/gpx+xml' }) : null;
     let ok = false; try { ok = !!(f && navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) {}
     if (ok) {
-      aideGarmin(true, true);
-      navigator.share({ files: [f] }).catch(() => $('#dl').click());
-    } else { $('#dl').click(); aideGarmin(true, false); }
+      aideGarmin(true, true, g);
+      navigator.share({ files: [f] }).catch(() => telechargerGarmin(g));
+    } else { telechargerGarmin(g); aideGarmin(true, false, g); }
     return;
   }
   window.open('https://connect.garmin.com/modern/courses', '_blank', 'noopener');
-  $('#dl').click(); aideGarmin(false); });
+  telechargerGarmin(g); aideGarmin(false, false, g); });
 $('#partage').addEventListener('click', async () => { const u = location.href.split('#')[0] + '#c' + courant.numero;
   try { if (navigator.share) await navigator.share({ title: `Circuit ${courant.numero} · ${courant.nom}`, url: u }); else { await navigator.clipboard.writeText(u); toast('Lien copié'); } }
   catch { try { await navigator.clipboard.writeText(u); toast('Lien copié'); } catch { toast(u); } } });
