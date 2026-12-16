@@ -295,7 +295,7 @@ function dessinerProfil() {
 const L_ = window.L;
 if (window.ResizeObserver) new ResizeObserver(dessinerProfil).observe($('#prof')); else window.addEventListener('resize', dessinerProfil);
 
-// Flèches de sens tous les 5 km, orientées selon le tracé (±80 m autour du point).
+// 5 flèches de sens réparties régulièrement le long du tracé, orientées selon le tracé (±80 m autour du point).
 function pointAuKm(d, k) {
   const km = d.km, pts = d.pts; let i = 1;
   while (i < km.length - 1 && km[i] < k) i++;
@@ -304,13 +304,14 @@ function pointAuKm(d, k) {
 }
 function fleches(d) {
   const total = d.km[d.km.length - 1], res = [];
-  for (let k = 5; k < total - 0.3; k += 5) {
+  for (let n = 1; n <= 5; n++) {
+    const k = total * n / 6;
     const p = pointAuKm(d, k), av = pointAuKm(d, Math.max(0, k - 0.08)), ap = pointAuKm(d, Math.min(total, k + 0.08));
     const angle = Math.atan2((ap[1]-av[1]) * Math.cos(p[0] * Math.PI / 180), ap[0]-av[0]) * 180 / Math.PI;
-    const svg = '<svg viewBox="0 0 24 24" width="20" height="20" style="transform:rotate(' + angle.toFixed(0) + 'deg);-webkit-transform:rotate(' + angle.toFixed(0) + 'deg)">'
-      + '<path d="M12 2 L21 20 L12 15.5 L3 20 Z" fill="#fda505" stroke="#051417" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+    const svg = '<svg viewBox="0 0 16 16" width="16" height="16" style="transform:rotate(' + angle.toFixed(0) + 'deg);-webkit-transform:rotate(' + angle.toFixed(0) + 'deg)">'
+      + '<path d="M8 1 L13.5 14 L8 11 L2.5 14 Z" fill="#051417" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg>';
     res.push(L_.marker(p, { interactive: false, keyboard: false,
-      icon: L_.divIcon({ className: 'fleche-sens', html: svg, iconSize: [20, 20], iconAnchor: [10, 10] }) }));
+      icon: L_.divIcon({ className: 'fleche-sens', html: svg, iconSize: [16, 16], iconAnchor: [8, 8] }) }));
   }
   return res;
 }
