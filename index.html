@@ -23,7 +23,7 @@
 :root{color-scheme:light;
  --bg:#fbf7f4;--card:#fff;--ink:#1d1b1a;--mute:#6b6460;--line:#f0e6df;
  --noir:#1d1b1a;--orange:#f05a22;--orange2:#d8431a;--trait:#1d1b1a;--sun:#f05a22;
- --degrade:linear-gradient(120deg,#e63a1c 0%,#f25c22 45%,#ff8f2b 100%);
+ --degrade:linear-gradient(120deg,#d2321a 0%,#e5441d 50%,#f2621f 100%);
  --ombre:0 1px 2px rgba(120,50,20,.06),0 6px 18px rgba(120,50,20,.07)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -32,10 +32,10 @@ button,input,select{font:inherit;font-size:16px}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 
-header{position:relative;overflow:hidden;background:#f25c22;background-image:var(--degrade);color:#fff;border-radius:0 0 26px 26px;box-shadow:0 8px 24px rgba(230,58,28,.25);padding-top:env(safe-area-inset-top)}
+header{position:relative;overflow:hidden;background:#e5441d;background-image:var(--degrade);color:#fff;border-radius:0 0 26px 26px;box-shadow:0 8px 24px rgba(230,58,28,.25);padding-top:env(safe-area-inset-top)}
 header::before,header::after{content:"";position:absolute;pointer-events:none;border-radius:50%}
-header::before{width:340px;height:340px;right:-120px;top:-170px;background:rgba(255,255,255,.12)}
-header::after{width:220px;height:220px;left:-90px;bottom:-130px;background:rgba(255,190,80,.22)}
+header::before{width:340px;height:340px;right:-120px;top:-170px;background:rgba(255,255,255,.07)}
+header::after{width:220px;height:220px;left:-90px;bottom:-130px;background:rgba(150,20,10,.14)}
 header .wrap{position:relative;z-index:1}
 .wrap{max-width:1240px;margin:0 auto;padding:0 16px}
 .top{display:flex;align-items:center;gap:14px;padding:22px 0 10px}
@@ -47,9 +47,10 @@ h1{font-size:clamp(32px,6vw,48px);margin:0;letter-spacing:.01em;text-shadow:0 2p
 .search input{width:100%;height:48px;border:0;border-radius:14px;padding:0 14px 0 44px;background:#fff;color:#1d1b1a;box-shadow:0 4px 14px rgba(120,30,10,.18);-webkit-appearance:none}
 .search svg{position:absolute;left:14px;top:14px;width:20px;height:20px;color:#888}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{height:48px;padding:0 16px;border-radius:999px;border:1.5px solid rgba(255,255,255,.45);background:rgba(255,255,255,.16);color:#fff;cursor:pointer;font-weight:600;-webkit-appearance:none}
-.chip[aria-pressed=true]{background:#fff;color:var(--orange2);border-color:#fff;box-shadow:0 3px 10px rgba(120,30,10,.2)}
-select.chip{padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;background-size:11px 8px}
+.chip{height:48px;padding:0 16px;border-radius:999px;border:0;background:#fff;color:#b8320f;cursor:pointer;font-weight:700;-webkit-appearance:none;box-shadow:0 2px 6px rgba(120,30,10,.18)}
+.chip[aria-pressed=true],select.chip.actif{background-color:#1d1b1a;color:#fff}
+select.chip{padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23b8320f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;background-size:11px 8px}
+select.chip.actif{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 select.chip option{color:#141416}
 
 main{padding:22px 0 60px}
@@ -77,7 +78,7 @@ main{padding:22px 0 60px}
 /* Fiche circuit */
 #fiche{position:fixed;top:0;right:0;bottom:0;left:0;background:var(--bg);z-index:1000;overflow-y:auto;display:none}
 #fiche.open{display:block}
-.fbar{position:sticky;top:0;z-index:500;background:#f25c22;background-image:var(--degrade);color:#fff;box-shadow:0 4px 16px rgba(230,58,28,.25);padding-top:env(safe-area-inset-top)}
+.fbar{position:sticky;top:0;z-index:500;background:#e5441d;background-image:var(--degrade);color:#fff;box-shadow:0 4px 16px rgba(230,58,28,.25);padding-top:env(safe-area-inset-top)}
 .fbar .wrap{display:flex;align-items:center;gap:10px;padding-top:10px;padding-bottom:10px}
 .fbar button{height:44px;min-width:44px;border-radius:999px;border:0;background:rgba(255,255,255,.2);color:#fff;cursor:pointer;font-weight:600;padding:0 12px}
 .fbar .sp{flex:1}
@@ -182,7 +183,7 @@ body.mode-carte main{padding-bottom:16px}
  .tools{gap:8px;padding:8px 0 12px}.search{flex-basis:100%}
  .search input{height:42px;border-radius:10px;padding-left:38px}.search svg{left:12px;top:11px}
  .chips{gap:6px}
- .chip{height:34px;padding:0 11px;border-radius:999px;border-width:1.5px;font-size:14px}
+ .chip{height:34px;padding:0 11px;border-radius:999px;font-size:14px}
  .chip.fav svg{width:15px;height:15px}.chip.fav .mes{display:none}.chip.fav .court{display:inline}
  select.chip{font-size:16px;padding:0 26px 0 11px;background-position:right 9px center}
  header{border-radius:0 0 22px 22px}
@@ -674,7 +675,7 @@ $('#q').addEventListener('input', rendreListe);
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { const v = visibles(); const q = $('#q').value.trim();
   const exact = circuits.find(c => String(c.numero) === q); const c = exact || (v.length === 1 && v[0]); if (c) location.hash = 'c' + c.numero; } });
 $('#tri').addEventListener('change', rendreListe);
-$('#secteur').addEventListener('change', () => { secteur = $('#secteur').value; rendreListe(); });
+$('#secteur').addEventListener('change', () => { secteur = $('#secteur').value; $('#secteur').classList.toggle('actif', !!secteur); rendreListe(); });
 $('#chips').addEventListener('click', e => { const b = e.target.closest('button[data-f]'); if (!b) return; filtre = b.dataset.f;
   document.querySelectorAll('#chips button').forEach(x => x.setAttribute('aria-pressed', x === b)); rendreListe(); });
 $('#liste').addEventListener('click', e => { const b = e.target.closest('button[data-fav]'); if (!b) return; e.preventDefault(); basculerFavori(+b.dataset.fav); });
