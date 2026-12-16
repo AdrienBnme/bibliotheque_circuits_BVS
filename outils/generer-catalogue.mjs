@@ -65,6 +65,40 @@ function apercu(pts, n = 80) {
   return out;
 }
 
+// Tracé simplifié (Douglas-Peucker, tolérance ~15 m) pour la carte de tous les circuits (traces.json)
+function simplifier(pts, tol = 15) {
+  const kx = 111320 * Math.cos(43.6 * Math.PI / 180), ky = 110540;
+  const xy = pts.map(p => [p[1] * kx, p[0] * ky]);
+  const garde = new Uint8Array(pts.length); garde[0] = garde[pts.length - 1] = 1;
+  const pile = [[0, pts.length - 1]];
+  while (pile.length) {
+    const [a, b] = pile.pop(); let max = 0, idx = -1;
+    const [ax, ay] = xy[a], [bx, by] = xy[b], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+    for (let i = a + 1; i < b; i++) {
+      const [px, py] = xy[i];
+      let t = l2 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0; t = Math.max(0, Math.min(1, t));
+      const d = Math.hypot(px - ax - t * dx, py - ay - t * dy);
+      if (d > max) { max = d; idx = i; }
+    }
+    if (max > tol) { garde[idx] = 1; pile.push([a, idx], [idx, b]); }
+  }
+  return pts.filter((_, i) => garde[i]).map(p => [+p[0].toFixed(5), +p[1].toFixed(5)]);
+}
+
+// Secteur : ligne « Secteur : Tarn » (ou Lauragais, Sud) dans la description du GPX.
+// Sans cette ligne, on le devine d'après la direction du tracé depuis Balma (nord/nord-est = Tarn, sud = Sud, est/sud-est = Lauragais).
+const BALMA = [43.611, 1.499];
+function secteurDevine(pts) {
+  let sx = 0, sy = 0, loin = 0;
+  for (const p of pts) {
+    const x = (p[1] - BALMA[1]) * 81, y = (p[0] - BALMA[0]) * 111;
+    sx += x; sy += y; loin = Math.max(loin, Math.hypot(x, y));
+  }
+  if (loin < 5) return null; // boucle dans Balma même
+  const angle = Math.atan2(sy, sx) * 180 / Math.PI; // 0 = est, 90 = nord, -90 = sud
+  return angle > 20 ? 'Tarn' : angle < -50 ? 'Sud' : 'Lauragais';
+}
+
 let fichiers = readdirSync(dossier).filter(f => f.toLowerCase().endsWith('.gpx'));
 const numero = f => { const m = f.match(/^\s*(\d+)/); return m ? parseInt(m[1], 10) : null; };
 
@@ -78,7 +112,7 @@ for (const f of fichiers.filter(f => numero(f) == null).sort((a, b) => a.localeC
 }
 fichiers = readdirSync(dossier).filter(f => f.toLowerCase().endsWith('.gpx'));
 
-const circuits = [];
+const circuits = [], traces = {};
 const vus = new Map();
 for (const f of fichiers) {
   const num = numero(f);
@@ -96,6 +130,8 @@ for (const f of fichiers) {
   // IBP index indiqué dans la description du GPX (ex. « IBP index (cyclisme) : 52 »)
   const ibpM = descM && decode(descM[1]).match(/IBP[^:\n]*:\s*(\d+)/i);
   const communesM = descM && decode(descM[1]).match(/Communes travers[ée]es\s*:\s*([^\n]*)/i);
+  const secteurM = descM && decode(descM[1]).match(/Secteur\s*:\s*([^\n]*)/i);
+  const secteur = secteurM ? secteurM[1].trim() : secteurDevine(pts);
   const dPlusIndique = descM && decode(descM[1]).match(/D[ée]nivel[ée] positif[^:\n]*:\s*(\d+)\s*m/i);
   circuits.push({
     numero: num,
@@ -103,18 +139,22 @@ for (const f of fichiers) {
     fichier: 'gpx/' + f,
     distanceKm: +(s.d / 1000).toFixed(1),
     denivelePositif: dPlusIndique ? parseInt(dPlusIndique[1], 10) : Math.round(s.dPlus),
+    secteur,
     ibp: ibpM ? parseInt(ibpM[1], 10) : null,
     altMin: s.min != null ? Math.round(s.min) : null,
     altMax: s.max != null ? Math.round(s.max) : null,
     boucle,
     // Les lignes techniques (dénivelé indiqué, source) restent dans le GPX mais ne sont pas affichées
-    description: descM ? decode(descM[1]).split('\n').filter(l => !/^\s*(D[ée]nivel[ée] positif|Source|IBP[^:\n]*|Communes travers[ée]es)\s*:/i.test(l)).join('\n').trim().slice(0, 1500) : '',
+    description: descM ? decode(descM[1]).split('\n').filter(l => !/^\s*(D[ée]nivel[ée] positif|Source|IBP[^:\n]*|Communes travers[ée]es|Secteur)\s*:/i.test(l)).join('\n').trim().slice(0, 1500) : '',
     // La liste des communes n'est pas affichée mais sert à la recherche
     communes: communesM ? communesM[1].trim() : '',
     depart: [+pts[0][0].toFixed(5), +pts[0][1].toFixed(5)],
     apercu: apercu(pts),
   });
+  traces[num] = simplifier(pts);
 }
 circuits.sort((a, b) => a.numero - b.numero);
 writeFileSync(join(racine, 'circuits.json'), JSON.stringify({ misAJour: new Date().toISOString(), circuits }));
-console.log(`${circuits.length} circuit(s) dans circuits.json`);
+writeFileSync(join(racine, 'traces.json'), JSON.stringify(traces));
+for (const c of circuits) if (!c.secteur) console.warn(`Sans secteur : circuit ${c.numero} (${c.nom})`);
+console.log(`${circuits.length} circuit(s) dans circuits.json et traces.json`);

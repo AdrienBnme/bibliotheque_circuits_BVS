@@ -53,6 +53,8 @@ Description d'un circuit (balise `<desc>` du GPX), même modèle pour tous :
 
 Lignes cachées, lues par le site mais non affichées : `Communes traversées : …` (sert à la recherche), `IBP index (cyclisme) : N`, `Dénivelé positif : N m`, `Source : …`.
 
+Secteur : ligne cachée `Secteur : Tarn` (ou `Lauragais`, `Sud`) dans la description du GPX, utilisée par le filtre Secteur. Sans cette ligne, le secteur est deviné d'après la direction du tracé depuis Balma. Le générateur écrit aussi `traces.json` (tracés simplifiés) pour la vue Carte.
+
 ## Alternative sans GitHub : Netlify Drop
 
 1. Installer Node.js, puis dans ce dossier lancer `node outils/generer-catalogue.mjs` (met à jour `circuits.json`).
