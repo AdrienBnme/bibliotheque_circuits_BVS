@@ -374,7 +374,7 @@ function fichierGarmin() {
   const fichier = nom.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.gpx';
   if (!gpxTxt) return null;
   const pts = [];
-  for (const p of lireGpx(gpxTxt)) if (!pts.length || hav(pts.at(-1), p) >= 2) pts.push(p);
+  for (const p of lireGpx(gpxTxt)) if (!pts.length || hav(pts[pts.length - 1], p) >= 2) pts.push(p);
   if (pts.length < 2) return null;
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Circuits BVS" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${nom}</name></metadata>\n<trk><name>${nom}</name><type>cycling</type><trkseg>\n`
     + pts.map(p => `<trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}">${p[2] != null && Number.isFinite(p[2]) ? `<ele>${p[2].toFixed(1)}</ele>` : ''}</trkpt>`).join('\n')
