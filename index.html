@@ -40,7 +40,7 @@ header .wrap{position:relative;z-index:1}
 .wrap{max-width:1240px;margin:0 auto;padding:0 16px}
 .top{display:flex;align-items:center;gap:14px;padding:22px 0 10px}
 .logo{width:76px;height:76px;flex:none;border-radius:22.4%;box-shadow:0 6px 16px rgba(90,15,5,.35)}
-h1{font-size:clamp(32px,6vw,48px);margin:0;letter-spacing:.01em;text-shadow:0 2px 10px rgba(120,30,10,.18)}
+h1{font-size:40px;font-size:clamp(32px,6vw,48px);margin:0;letter-spacing:.01em;text-shadow:0 2px 10px rgba(120,30,10,.18)}
 .sub{margin:0;opacity:.9;font-size:15px}
 .tools{display:flex;flex-wrap:wrap;gap:10px;padding:14px 0 22px}
 .search{flex:1 1 260px;position:relative}
@@ -55,10 +55,10 @@ select.chip option{color:#141416}
 
 main{padding:22px 0 60px}
 .count{color:var(--mute);margin:0 0 14px;font-size:15px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;list-style:none;margin:0;padding:0}
+.grid{display:grid;grid-template-columns:1fr;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;list-style:none;margin:0;padding:0}
 .card{display:grid;grid-template-columns:auto minmax(0,1fr) 96px;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--ombre);padding:14px;cursor:pointer;text-decoration:none;transition:transform .12s,box-shadow .12s}
 .card:hover{border-color:#f7b89b;transform:translateY(-2px);box-shadow:0 10px 26px rgba(230,58,28,.14)}
-.num{font-size:40px;color:#fff;background:var(--orange);background-image:var(--degrade);box-shadow:0 4px 12px rgba(230,58,28,.3);text-shadow:0 1px 2px rgba(120,30,10,.25);border-radius:14px;min-width:64px;height:64px;display:grid;place-items:center;padding:0 8px}
+.num{font-size:40px;color:#fff;background:var(--orange);background-image:var(--degrade);box-shadow:0 4px 12px rgba(230,58,28,.3);text-shadow:0 1px 2px rgba(120,30,10,.25);border-radius:14px;min-width:64px;height:64px;display:grid;align-items:center;justify-items:center;place-items:center;padding:0 8px}
 .card h2{font-size:22px;margin:0 0 4px}
 .meta{color:var(--mute);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 12px}
 .meta b{color:var(--ink);font-weight:600}
@@ -78,13 +78,13 @@ main{padding:22px 0 60px}
 /* Fiche circuit */
 #fiche{position:fixed;top:0;right:0;bottom:0;left:0;background:var(--bg);z-index:1000;overflow-y:auto;display:none}
 #fiche.open{display:block}
-.fbar{position:sticky;top:0;z-index:500;background:#e5441d;background-image:var(--degrade);color:#fff;box-shadow:0 4px 16px rgba(230,58,28,.25);padding-top:env(safe-area-inset-top)}
+.fbar{position:-webkit-sticky;position:sticky;top:0;z-index:500;background:#e5441d;background-image:var(--degrade);color:#fff;box-shadow:0 4px 16px rgba(230,58,28,.25);padding-top:env(safe-area-inset-top)}
 .fbar .wrap{display:flex;align-items:center;gap:10px;padding-top:10px;padding-bottom:10px}
 .fbar button{height:44px;min-width:44px;border-radius:999px;border:0;background:rgba(255,255,255,.2);color:#fff;cursor:pointer;font-weight:600;padding:0 12px}
 .fbar .sp{flex:1}
 .fhead{display:flex;gap:16px;align-items:center;padding:20px 0 6px}
 .fhead .num{font-size:56px;min-width:88px;height:88px;border-radius:20px}
-.fhead h2{font-size:clamp(30px,5vw,44px);margin:0}
+.fhead h2{font-size:38px;font-size:clamp(30px,5vw,44px);margin:0}
 .desc{color:var(--mute);margin:4px 0 0;white-space:pre-line}
 .fdesc{margin:0 0 16px;line-height:1.5}.fdesc:empty{display:none}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0}
@@ -92,7 +92,7 @@ main{padding:22px 0 60px}
 .stat .big{color:var(--orange2)}
 .stat .big{font-size:34px}
 .stat span{display:block;color:var(--mute);font-size:13px}
-#carte{height:min(55vh,520px);border-radius:18px;border:1px solid var(--line);background:var(--card);box-shadow:var(--ombre)}
+#carte{height:420px;height:min(55vh,520px);border-radius:18px;border:1px solid var(--line);background:var(--card);box-shadow:var(--ombre)}
 #carte.plein,#carteTout.plein{position:fixed !important;top:0;right:0;bottom:0;left:0;height:auto;z-index:1500;border-radius:0;border:0}
 .btn-plein{width:30px;height:30px;display:flex;align-items:center;justify-content:center;background:#fff;color:#051417 !important;cursor:pointer}
 .plein .leaflet-top{top:env(safe-area-inset-top)}
@@ -126,7 +126,7 @@ main{padding:22px 0 60px}
 .toast.on{opacity:1}
 /* Favoris */
 .grid li{position:relative}
-.etoile{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;cursor:pointer;background:rgba(255,255,255,.92);color:#8a817c;box-shadow:0 1px 4px rgba(0,0,0,.18);z-index:2;-webkit-tap-highlight-color:transparent}
+.etoile{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;border:0;padding:0;display:grid;align-items:center;justify-items:center;place-items:center;cursor:pointer;background:rgba(255,255,255,.92);color:#8a817c;box-shadow:0 1px 4px rgba(0,0,0,.18);z-index:2;-webkit-tap-highlight-color:transparent}
 .etoile svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .etoile[aria-pressed=true]{color:var(--orange)}
 .etoile[aria-pressed=true] svg{fill:var(--orange);stroke:var(--orange)}
@@ -138,7 +138,7 @@ main{padding:22px 0 60px}
 .chip.fav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round}
 .chip.fav[aria-pressed=true] svg{fill:currentColor}
 /* Bandeau d'installation */
-#installe{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:900;max-width:560px;margin:0 auto;background:#fff;color:var(--ink);border:1.5px solid #f6c7b0;border-radius:16px;padding:12px 44px 12px 12px;display:none;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:15px;line-height:1.4}
+#installe{position:fixed;left:10px;right:10px;bottom:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:900;max-width:560px;margin:0 auto;background:#fff;color:var(--ink);border:1.5px solid #f6c7b0;border-radius:16px;padding:12px 44px 12px 12px;display:none;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:15px;line-height:1.4}
 #installe.on{display:flex}
 #installe img{width:48px;height:48px;border-radius:11px;flex:none}
 #installe b{display:block;font-size:16px}
@@ -193,6 +193,11 @@ body.mode-carte main{padding-bottom:16px}
 }
 @media(max-width:600px){.fhead .num{font-size:44px;min-width:70px;height:70px}.btn{flex:1 1 auto;justify-content:center}}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
+
+/* Anciens navigateurs (iOS < 14.5, Chrome < 84) : pas de « gap » en flexbox, on le remplace par des marges */
+.nfg .tools>*,.nfg .chips>*,.nfg .actions>*,.nfg .wa-champs>*,.nfg .kpis>*,.nfg .meta>*{margin-right:8px;margin-bottom:6px}
+.nfg .top>*+*,.nfg .fbar .wrap>*+*,.nfg .fhead>*+*,.nfg .barre>*+*,.nfg .mf-haut>*+*,.nfg .mf-bas>*+*,.nfg #installe>*+*{margin-left:10px}
+.nfg .wa label>*+*{margin-top:4px}
 </style>
 </head>
 <body>
@@ -307,8 +312,12 @@ body.mode-carte main{padding-bottom:16px}
 </div>
 
 <script>
+// Détecte l'absence de « gap » en flexbox (anciens iPhone / Android) pour activer les marges de remplacement
+(function () { try { var d = document.createElement('div'); d.style.display = 'flex'; d.style.flexDirection = 'column'; d.style.rowGap = '1px';
+  d.appendChild(document.createElement('div')); d.appendChild(document.createElement('div')); document.documentElement.appendChild(d);
+  if (d.scrollHeight !== 1) document.documentElement.className += ' nfg'; d.parentNode.removeChild(d); } catch (e) {} })();
 // Si le script principal ne peut pas tourner (navigateur trop ancien), on l'explique au lieu de rester sur « Chargement… »
-window.onerror = function (m) { var c = document.getElementById('count'); if (c && /^Chargement/.test(c.textContent)) c.textContent = 'Ce navigateur est trop ancien pour afficher les circuits (iOS 11 ou plus récent nécessaire). Détail : ' + m; };
+window.onerror = function (m) { var c = document.getElementById('count'); if (c && /^Chargement/.test(c.textContent)) c.textContent = 'Ce navigateur est trop ancien pour afficher les circuits (il faut iOS 11 ou plus récent sur iPhone, Android 5 ou Chrome à jour sur Android). Détail : ' + m; };
 </script>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script>
