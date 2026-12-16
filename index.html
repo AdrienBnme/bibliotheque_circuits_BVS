@@ -262,7 +262,21 @@ async function ouvrir(num) {
   $('#fiche').classList.add('open'); document.body.style.overflow = 'hidden'; $('#fiche').scrollTop = 0;
   if (!carte && L_) {
     carte = L_.map('carte', { scrollWheelZoom: false });
-    L_.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(carte);
+    const osm = '© <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>';
+    const ign = (couche, format, style) => `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${couche}&STYLE=${style}&FORMAT=${format}&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`;
+    const ignAttr = '© <a href="https://www.ign.fr/">IGN</a> – Géoplateforme';
+    const fonds = {
+      'OpenStreetMap': L_.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: osm }),
+      'CyclOSM (vélo)': L_.tileLayer('https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png', { subdomains: 'abc', maxZoom: 20, attribution: '<a href="https://www.cyclosm.org">CyclOSM</a> | ' + osm }),
+      'OpenTopoMap (relief)': L_.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { subdomains: 'abc', maxZoom: 17, attribution: osm + ', SRTM | Style © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)' }),
+      'IGN Plan': L_.tileLayer(ign('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'image/png', 'normal'), { maxZoom: 19, attribution: ignAttr }),
+      'IGN Photos aériennes': L_.tileLayer(ign('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg', 'normal'), { maxZoom: 19, attribution: ignAttr }),
+    };
+    let choix = 'OpenStreetMap';
+    try { const f = localStorage.getItem('bvs-fond'); if (fonds[f]) choix = f; } catch (e) {}
+    fonds[choix].addTo(carte);
+    L_.control.layers(fonds, null, { position: 'topright' }).addTo(carte);
+    carte.on('baselayerchange', e => { try { localStorage.setItem('bvs-fond', e.name); } catch (er) {} });
   }
   profilData = null; dessinerProfil();
   try {
