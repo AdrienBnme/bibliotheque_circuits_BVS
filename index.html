@@ -57,7 +57,7 @@ main{padding:22px 0 60px}
 .kpi.ibp b{color:var(--orange2)}
 .mini{position:relative;width:96px;height:80px;overflow:hidden;border-radius:10px;border:1px solid var(--line);background:#e8e4da}
 .mini img{position:absolute;max-width:none;filter:saturate(.75)}
-.mini svg{position:absolute;inset:0;width:100%;height:100%}
+.mini svg{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%}
 .mini path{fill:none;stroke:#e08e00;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
 .mini path.halo{stroke:#051417;stroke-width:5;opacity:.85}
 @media(max-width:460px){.card{gap:10px;padding:12px;grid-template-columns:auto minmax(0,1fr) 80px}.card .num{font-size:32px;min-width:52px;height:52px}.mini{width:80px;height:72px}.kpis{flex-wrap:nowrap;gap:4px}.kpi{min-width:0;flex:1 1 0;padding:3px 3px 4px}.kpi b{font-size:19px}.kpi span{font-size:10px;letter-spacing:0}}
@@ -65,7 +65,7 @@ main{padding:22px 0 60px}
 .empty{padding:40px 0;text-align:center;color:var(--mute)}
 
 /* Fiche circuit */
-#fiche{position:fixed;inset:0;background:var(--bg);z-index:1000;overflow-y:auto;display:none}
+#fiche{position:fixed;top:0;right:0;bottom:0;left:0;background:var(--bg);z-index:1000;overflow-y:auto;display:none}
 #fiche.open{display:block}
 .fbar{position:sticky;top:0;z-index:500;background:var(--noir);color:#fff;border-bottom:4px solid var(--orange)}
 .fbar .wrap{display:flex;align-items:center;gap:10px;padding-top:10px;padding-bottom:10px}
@@ -183,17 +183,21 @@ footer{color:var(--mute);font-size:13px;padding:0 0 30px}
 </section>
 <div class="toast" id="toast"></div>
 
+<script>
+// Si le script principal ne peut pas tourner (navigateur trop ancien), on l'explique au lieu de rester sur « Chargement… »
+window.onerror = function (m) { var c = document.getElementById('count'); if (c && /^Chargement/.test(c.textContent)) c.textContent = 'Ce navigateur est trop ancien pour afficher les circuits (iOS 11 ou plus récent nécessaire). Détail : ' + m; };
+</script>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => n == null ? '–' : n.toLocaleString('fr-FR');
 let circuits = [], filtre = 'all', courant = null, gpxTxt = null, carte = null, couche = null;
 let avecIbp = false;
 
 function miniature(pts) {
-  if (!pts?.length) return '';
+  if (!pts || !pts.length) return '';
   // Miniature sur fond OpenStreetMap : projection Web Mercator, zoom fractionnel pour cadrer le tracé
   const petit = matchMedia('(max-width:460px)').matches;
   const W = petit ? 80 : 96, H = petit ? 72 : 80, m = 7, T = 256;
@@ -223,8 +227,8 @@ function visibles() {
     if (filtre === 'l' && c.distanceKm <= 90) return false;
     if (!q) return true;
     if (/^\d+$/.test(q)) return String(c.numero).startsWith(q);
-    return (c.nom + ' ' + (c.description || '') + ' ' + (c.communes || '')).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').includes(q.normalize('NFD').replace(/\p{M}/gu, ''));
-  }).sort((a, b) => (a[tri] ?? 0) - (b[tri] ?? 0) || a.numero - b.numero);
+    return (c.nom + ' ' + (c.description || '') + ' ' + (c.communes || '')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').indexOf(q.normalize('NFD').replace(/[\u0300-\u036f]/g, '')) >= 0;
+  }).sort((a, b) => ((a[tri] == null ? 0 : a[tri]) - (b[tri] == null ? 0 : b[tri])) || a.numero - b.numero);
 }
 
 function rendreListe() {
@@ -236,6 +240,14 @@ function rendreListe() {
     ${miniature(c.apercu)}</a></li>`).join('') : '<li class="empty">Aucun circuit ne correspond.</li>';
 }
 
+// Chargement d'un fichier texte : XMLHttpRequest marche sur tous les navigateurs, même anciens
+function charger(url) {
+  return new Promise((ok, ko) => {
+    const x = new XMLHttpRequest(); x.open('GET', url);
+    x.onload = () => x.status >= 200 && x.status < 300 || (x.status === 0 && x.responseText) ? ok(x.responseText) : ko(new Error('erreur ' + x.status));
+    x.onerror = () => ko(new Error('réseau indisponible')); x.send();
+  });
+}
 function lireGpx(txt) {
   const doc = new DOMParser().parseFromString(txt, 'application/xml');
   let n = [...doc.getElementsByTagName('trkpt')];
@@ -263,19 +275,23 @@ function dessinerProfil() {
   for (const e of [lo, Math.round((lo+hi)/2), hi]) g += `<line x1="${L}" x2="${W-R}" y1="${Y(e)}" y2="${Y(e)}"/><text x="${L-4}" y="${Y(e)+4}" text-anchor="end">${e}</text>`;
   g += '</g>';
   const d = pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('');
-  svg.innerHTML = g + `<path class="area" d="${d}L${X(pts.at(-1)[0])} ${H-B}L${X(pts[0][0])} ${H-B}Z"/><path class="ln" d="${d}"/><line id="cur" y1="${T}" y2="${H-B}" stroke="currentColor" opacity="0"/>`;
-  svg.onpointermove = ev => {
-    const r = svg.getBoundingClientRect(); const k = (ev.clientX - r.left - L) / (W - L - R) * maxK;
+  svg.innerHTML = g + `<path class="area" d="${d}L${X(pts[pts.length - 1][0])} ${H-B}L${X(pts[0][0])} ${H-B}Z"/><path class="ln" d="${d}"/><line id="cur" y1="${T}" y2="${H-B}" stroke="currentColor" opacity="0"/>`;
+  const survol = ev => {
+    const pt = ev.touches && ev.touches[0] ? ev.touches[0] : ev;
+    const r = svg.getBoundingClientRect(); const k = (pt.clientX - r.left - L) / (W - L - R) * maxK;
     if (k < 0 || k > maxK) return;
     let i = 0; while (i < km.length - 1 && km[i] < k) i++;
     const c = svg.querySelector('#cur'); c.setAttribute('x1', X(km[i])); c.setAttribute('x2', X(km[i])); c.setAttribute('opacity', .5);
     $('#readout').textContent = `${km[i].toFixed(1)} km · ${ele[i] != null ? Math.round(ele[i]) + ' m' : ''}`;
     if (carte && profilData.pts[i]) { if (!marqueur) marqueur = L_.circleMarker(profilData.pts[i], { radius: 7, color: '#fff', weight: 3, fillColor: '#141416', fillOpacity: 1 }).addTo(carte); else marqueur.setLatLng(profilData.pts[i]); }
   };
-  svg.onpointerleave = () => { $('#readout').textContent = ''; svg.querySelector('#cur')?.setAttribute('opacity', 0); if (marqueur) { marqueur.remove(); marqueur = null; } };
+  const quitter = () => { $('#readout').textContent = ''; const cur = svg.querySelector('#cur'); if (cur) cur.setAttribute('opacity', 0); if (marqueur) { marqueur.remove(); marqueur = null; } };
+  // Anciens iPhone (iOS < 13) : pas d'événements pointer, on utilise le tactile
+  if ('onpointermove' in window) { svg.onpointermove = survol; svg.onpointerleave = quitter; }
+  else { svg.ontouchstart = survol; svg.ontouchmove = survol; svg.ontouchend = quitter; svg.onmousemove = survol; svg.onmouseleave = quitter; }
 }
 const L_ = window.L;
-const ro = new ResizeObserver(dessinerProfil); ro.observe($('#prof'));
+if (window.ResizeObserver) new ResizeObserver(dessinerProfil).observe($('#prof')); else window.addEventListener('resize', dessinerProfil);
 
 async function ouvrir(num) {
   const c = circuits.find(x => x.numero === num);
@@ -309,7 +325,7 @@ async function ouvrir(num) {
   }
   profilData = null; gpxTxt = null; dessinerProfil();
   try {
-    const txt = await (await fetch(encodeURI(c.fichier))).text();
+    const txt = await charger(encodeURI(c.fichier));
     if (courant !== c) return;
     gpxTxt = txt;
     const pts = lireGpx(txt); const km = [0];
@@ -317,11 +333,11 @@ async function ouvrir(num) {
     profilData = { pts: pts.map(p => [p[0], p[1]]), km, ele: pts.map(p => p[2]) };
     dessinerProfil();
     if (carte) {
-      carte.invalidateSize(); couche?.remove();
+      carte.invalidateSize(); if (couche) couche.remove();
       couche = L_.featureGroup([
         L_.polyline(profilData.pts, { color: '#fff', weight: 8, opacity: .9 }),
         L_.polyline(profilData.pts, { color: '#e08e00', weight: 4.5 }),
-        L_.circleMarker(profilData.pts.at(-1), { radius: 7, color: '#fff', weight: 3, fillColor: '#141416', fillOpacity: 1 }).bindTooltip('Arrivée'),
+        L_.circleMarker(profilData.pts[profilData.pts.length - 1], { radius: 7, color: '#fff', weight: 3, fillColor: '#141416', fillOpacity: 1 }).bindTooltip('Arrivée'),
         L_.circleMarker(profilData.pts[0], { radius: 8, color: '#fff', weight: 3, fillColor: '#1fa34a', fillOpacity: 1 }).bindTooltip('Départ'),
       ]).addTo(carte);
       carte.fitBounds(couche.getBounds(), { padding: [20, 20] });
@@ -374,16 +390,16 @@ $('#garmin').addEventListener('click', () => {
   $('#dl').click(); aideGarmin(false); });
 $('#partage').addEventListener('click', async () => { const u = location.href.split('#')[0] + '#c' + courant.numero;
   try { if (navigator.share) await navigator.share({ title: `Circuit ${courant.numero} · ${courant.nom}`, url: u }); else { await navigator.clipboard.writeText(u); toast('Lien copié'); } }
-  catch { try { await navigator.clipboard.writeText(u); toast('Lien copié'); } catch { toast(u); } } });
+  catch (e) { try { await navigator.clipboard.writeText(u); toast('Lien copié'); } catch (e2) { toast(u); } } });
 document.addEventListener('keydown', e => { if (!courant) return; if (e.key === 'Escape') location.hash = ''; if (e.key === 'ArrowLeft') voisin(-1); if (e.key === 'ArrowRight') voisin(1); });
 window.addEventListener('hashchange', route);
 
-fetch('circuits.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
+charger('circuits.json?v=' + Date.now()).then(t => JSON.parse(t)).then(d => {
   circuits = d.circuits || [];
   avecIbp = circuits.some(c => c.ibp != null);
   if (d.misAJour) $('#maj').textContent = `Catalogue mis à jour le ${new Date(d.misAJour).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}. Fonds de carte © contributeurs OpenStreetMap.`;
   rendreListe(); route();
-}).catch(() => { $('#count').textContent = 'Impossible de charger la liste des circuits.'; });
+}).catch(e => { $('#count').textContent = 'Impossible de charger la liste des circuits.' + (e && e.message ? ' (' + e.message + ')' : ''); });
 }
 </script>
 </body>
