@@ -9,10 +9,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="icon" type="image/png" href="img/favicon-v3.png">
-<link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon-v3.png">
+<link rel="icon" type="image/png" href="img/favicon-v4.png">
+<link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon-v4.png">
 <meta name="theme-color" content="#e5441d">
-<link rel="manifest" href="manifest.webmanifest?v=3">
+<link rel="manifest" href="manifest.webmanifest?v=4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Circuits BVS">
@@ -204,7 +204,7 @@ body.mode-carte main{padding-bottom:16px}
 <header>
  <div class="wrap">
   <div class="top">
-   <img class="logo" src="img/icone-512-v3.png" alt="Logo Balma Vélo Sprint">
+   <img class="logo" src="img/logo-entete.png" alt="Logo Balma Vélo Sprint">
    <div><h1>Circuits BVS</h1><p class="sub">La bibliothèque des parcours de Balma Vélo Sprint</p></div>
   </div>
   <div class="tools">
@@ -302,7 +302,7 @@ body.mode-carte main{padding-bottom:16px}
 </section>
 <div class="toast" id="toast"></div>
 <div id="installe" role="region" aria-label="Installer l'appli">
- <img src="img/apple-touch-icon-v3.png" alt="">
+ <img src="img/apple-touch-icon-v4.png" alt="">
  <div>
   <b>Ajoute les circuits à ton écran d'accueil</b>
   <p id="installeTxt"></p>
@@ -760,7 +760,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && elPleinCou
 window.addEventListener('hashchange', route);
 
 // Bandeau « Ajouter à l'écran d'accueil » : sur téléphone seulement, pas si l'appli est déjà installée, fermé une fois pour toutes
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (r) { r.update(); }).catch(() => {});
 (function () {
   let ferme = false; try { ferme = localStorage.getItem('bvs-installe-ferme') === '1'; } catch (e) {}
   const installee = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
