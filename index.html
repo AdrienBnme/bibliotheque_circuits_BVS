@@ -93,6 +93,12 @@ main{padding:22px 0 60px}
 .btn{display:inline-flex;align-items:center;gap:8px;height:52px;padding:0 20px;border-radius:12px;font-weight:600;text-decoration:none;border:2px solid var(--orange);color:var(--ink);background:transparent;cursor:pointer}
 .btn.primary{background:var(--orange);color:var(--noir)}
 .btn svg{width:20px;height:20px}
+.aide{display:none;background:var(--card,rgba(253,165,5,.08));border:2px solid var(--orange);border-radius:12px;padding:12px 16px;margin:-6px 0 18px;font-size:15px;line-height:1.5}
+.aide.on{display:block}
+.aide h3{margin:0 0 6px;font-size:16px}
+.aide ol{margin:0;padding-left:22px}
+.aide p{margin:8px 0 0;color:var(--mute);font-size:14px}
+.aide a{color:inherit}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#141416;color:#fff;padding:10px 18px;border-radius:10px;z-index:2000;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 footer{color:var(--mute);font-size:13px;padding:0 0 30px}
@@ -148,7 +154,18 @@ footer{color:var(--mute);font-size:13px;padding:0 0 30px}
   <div class="actions">
    <a class="btn primary" id="dl" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 4v11m-5-5l5 5 5-5M5 20h14"/></svg>Télécharger le GPX</a>
    <button class="btn" id="partage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1"/></svg>Copier le lien</button>
+   <button class="btn" id="garmin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 20V9m-5 5l5-5 5 5M5 4h14"/></svg>Envoyer vers Garmin</button>
    <a class="btn" id="gmaps" target="_blank" rel="noopener">Départ dans Maps</a>
+  </div>
+  <div class="aide" id="aideGarmin" role="status">
+   <h3>Pour l'envoyer sur ton compteur Garmin</h3>
+   <ol>
+    <li>Le fichier <b id="garminFichier"></b> est dans tes téléchargements et la page <a href="https://connect.garmin.com/modern/courses" target="_blank" rel="noopener">Parcours de Garmin Connect</a> s'est ouverte (connecte-toi si besoin).</li>
+    <li>Clique sur <b>Importer</b>, choisis ce fichier, puis <b>Cyclisme sur route</b>.</li>
+    <li>Clique sur <b>Enregistrer le nouveau parcours</b>.</li>
+    <li>Clique sur <b>Envoyer vers l'appareil</b>, puis synchronise ton compteur avec l'appli Garmin Connect.</li>
+   </ol>
+   <p>Garmin ne permet pas à un site d'envoyer un parcours directement : l'import se fait une fois, ensuite le parcours reste dans ton compte. Sur téléphone, c'est plus simple depuis un ordinateur.</p>
   </div>
  </div>
 </section>
@@ -259,7 +276,7 @@ async function ouvrir(num) {
     .map(([v, l]) => `<div class="stat"><div class="big">${esc(v)}</div><span>${esc(l)}</span></div>`).join('');
   $('#dl').href = encodeURI(c.fichier); $('#dl').setAttribute('download', `BVS ${c.numero} - ${c.nom}.gpx`);
   $('#gmaps').href = `https://www.google.com/maps/search/?api=1&query=${c.depart[0]},${c.depart[1]}`;
-  $('#fiche').classList.add('open'); document.body.style.overflow = 'hidden'; $('#fiche').scrollTop = 0;
+  $('#aideGarmin').classList.remove('on'); $('#fiche').classList.add('open'); document.body.style.overflow = 'hidden'; $('#fiche').scrollTop = 0;
   if (!carte && L_) {
     carte = L_.map('carte', { scrollWheelZoom: false });
     const osm = '© <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>';
@@ -321,6 +338,11 @@ $('#chips').addEventListener('click', e => { const b = e.target.closest('button[
 $('#retour').addEventListener('click', () => { history.length > 1 && /^#c/.test(location.hash) ? (location.hash = '') : fermer(); });
 $('#prec').addEventListener('click', () => voisin(-1));
 $('#suiv').addEventListener('click', () => voisin(1));
+$('#garmin').addEventListener('click', () => {
+  window.open('https://connect.garmin.com/modern/courses', '_blank', 'noopener');
+  $('#dl').click();
+  $('#garminFichier').textContent = $('#dl').getAttribute('download');
+  $('#aideGarmin').classList.add('on'); $('#aideGarmin').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
 $('#partage').addEventListener('click', async () => { const u = location.href.split('#')[0] + '#c' + courant.numero;
   try { if (navigator.share) await navigator.share({ title: `Circuit ${courant.numero} · ${courant.nom}`, url: u }); else { await navigator.clipboard.writeText(u); toast('Lien copié'); } }
   catch { try { await navigator.clipboard.writeText(u); toast('Lien copié'); } catch { toast(u); } } });
