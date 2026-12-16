@@ -88,6 +88,11 @@ main{padding:22px 0 60px}
 .stat .big{font-size:34px}
 .stat span{display:block;color:var(--mute);font-size:13px}
 #carte{height:min(55vh,520px);border-radius:16px;border:1px solid var(--line);background:var(--card)}
+#carte.plein{position:fixed !important;top:0;right:0;bottom:0;left:0;height:auto;z-index:1500;border-radius:0;border:0}
+.btn-plein{width:30px;height:30px;display:flex;align-items:center;justify-content:center;background:#fff;color:#051417 !important;cursor:pointer}
+#carte.plein .leaflet-top{top:env(safe-area-inset-top)}
+#carte.plein .leaflet-bottom{bottom:env(safe-area-inset-bottom)}
+.btn-plein svg{display:block}
 .profil{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:12px;padding:10px 12px 6px;position:relative}
 .profil h3{margin:0 0 4px;font-size:15px;font-weight:600}
 #prof{width:100%;height:150px;display:block}
@@ -373,6 +378,29 @@ function fleches(d) {
   }
   return res;
 }
+// Plein écran de la carte : vraie API Fullscreen quand elle existe (Android, ordinateur),
+// sinon (iPhone) la carte occupe tout l'écran en position fixe.
+const ICONE_PLEIN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
+const ICONE_SORTIR = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>';
+function elementPlein() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+function pleinEcran(on) {
+  const el = $('#carte'); if (!el || el.classList.contains('plein') === on) return;
+  el.classList.toggle('plein', on);
+  const b = el.querySelector('.btn-plein'); if (b) { b.innerHTML = on ? ICONE_SORTIR : ICONE_PLEIN; b.title = on ? 'Quitter le plein écran' : 'Plein écran'; }
+  if (on) {
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (req) { try { const r = req.call(el); if (r && r.catch) r.catch(function () {}); } catch (e) {} }
+  } else if (elementPlein()) {
+    const ex = document.exitFullscreen || document.webkitExitFullscreen;
+    if (ex) { try { const r = ex.call(document); if (r && r.catch) r.catch(function () {}); } catch (e) {} }
+  }
+  if (carte) { if (on) carte.scrollWheelZoom.enable(); else carte.scrollWheelZoom.disable();
+    setTimeout(function () { carte.invalidateSize(); }, 250); }
+}
+function basculerPleinEcran() { pleinEcran(!$('#carte').classList.contains('plein')); }
+function surSortiePlein() { if (!elementPlein() && $('#carte').classList.contains('plein')) pleinEcran(false); }
+document.addEventListener('fullscreenchange', surSortiePlein);
+document.addEventListener('webkitfullscreenchange', surSortiePlein);
 async function ouvrir(num) {
   const c = circuits.find(x => x.numero === num);
   if (!c) { fermer(); return; }
@@ -402,6 +430,12 @@ async function ouvrir(num) {
     try { const f = localStorage.getItem('bvs-fond'); if (fonds[f]) choix = f; } catch (e) {}
     fonds[choix].addTo(carte);
     L_.control.layers(fonds, null, { position: 'topright' }).addTo(carte);
+    const PleinEcran = L_.Control.extend({ options: { position: 'topleft' }, onAdd: function () {
+      const b = L_.DomUtil.create('a', 'leaflet-bar btn-plein'); b.href = '#'; b.title = 'Plein écran'; b.setAttribute('role', 'button');
+      b.innerHTML = ICONE_PLEIN;
+      L_.DomEvent.on(b, 'click', function (e) { L_.DomEvent.preventDefault(e); L_.DomEvent.stopPropagation(e); basculerPleinEcran(); });
+      L_.DomEvent.disableClickPropagation(b); return b; } });
+    carte.addControl(new PleinEcran());
     carte.on('baselayerchange', e => { try { localStorage.setItem('bvs-fond', e.name); } catch (er) {} });
   }
   profilData = null; gpxTxt = null; dessinerProfil();
@@ -427,6 +461,7 @@ async function ouvrir(num) {
   } catch (e) { $('#fdesc').textContent = 'Impossible de charger le fichier GPX.'; }
 }
 function fermer() {
+  pleinEcran(false);
   courant = null; $('#fiche').classList.remove('open'); document.body.style.overflow = '';
   document.title = 'Circuits Balma Vélo Sprint';
 }
@@ -496,7 +531,7 @@ $('#garmin').addEventListener('click', () => {
 $('#partage').addEventListener('click', async () => { const u = location.href.split('#')[0] + '#c' + courant.numero;
   try { if (navigator.share) await navigator.share({ title: `Circuit ${courant.numero} · ${courant.nom}`, url: u }); else { await navigator.clipboard.writeText(u); toast('Lien copié'); } }
   catch (e) { try { await navigator.clipboard.writeText(u); toast('Lien copié'); } catch (e2) { toast(u); } } });
-document.addEventListener('keydown', e => { if (!courant) return; if (e.key === 'Escape') location.hash = ''; if (e.key === 'ArrowLeft') voisin(-1); if (e.key === 'ArrowRight') voisin(1); });
+document.addEventListener('keydown', e => { if (!courant) return; if (e.key === 'Escape') { if ($('#carte').classList.contains('plein')) { pleinEcran(false); return; } location.hash = ''; } if (e.key === 'ArrowLeft') voisin(-1); if (e.key === 'ArrowRight') voisin(1); });
 window.addEventListener('hashchange', route);
 
 // Bandeau « Ajouter à l'écran d'accueil » : sur téléphone seulement, pas si l'appli est déjà installée, fermé une fois pour toutes
