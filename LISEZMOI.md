@@ -46,6 +46,13 @@ Les circuits 1 à 42 viennent des parcours publics du compte Openrunner « bvs-b
 
 Le dénivelé affiché est celui d'Openrunner quand la description du GPX contient une ligne « Dénivelé positif : 949 m » ; sinon il est calculé à partir du GPX.
 
+Description d'un circuit (balise `<desc>` du GPX), même modèle pour tous :
+- une phrase d'accroche sympa ;
+- `🛣️ Itinéraire : Balma - … - Balma` (villages repères) ;
+- `⛰️ À ne pas manquer : …` (seulement s'il y a une difficulté marquante).
+
+Lignes cachées, lues par le site mais non affichées : `Communes traversées : …` (sert à la recherche), `IBP index (cyclisme) : N`, `Dénivelé positif : N m`, `Source : …`.
+
 ## Alternative sans GitHub : Netlify Drop
 
 1. Installer Node.js, puis dans ce dossier lancer `node outils/generer-catalogue.mjs` (met à jour `circuits.json`).

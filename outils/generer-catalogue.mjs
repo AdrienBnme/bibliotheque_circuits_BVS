@@ -95,6 +95,7 @@ for (const f of fichiers) {
   // Un dénivelé indiqué dans la description du GPX (ex. « Dénivelé positif : 949 m ») est prioritaire sur le calcul
   // IBP index indiqué dans la description du GPX (ex. « IBP index (cyclisme) : 52 »)
   const ibpM = descM && decode(descM[1]).match(/IBP[^:\n]*:\s*(\d+)/i);
+  const communesM = descM && decode(descM[1]).match(/Communes travers[ée]es\s*:\s*([^\n]*)/i);
   const dPlusIndique = descM && decode(descM[1]).match(/D[ée]nivel[ée] positif[^:\n]*:\s*(\d+)\s*m/i);
   circuits.push({
     numero: num,
@@ -107,7 +108,9 @@ for (const f of fichiers) {
     altMax: s.max != null ? Math.round(s.max) : null,
     boucle,
     // Les lignes techniques (dénivelé indiqué, source) restent dans le GPX mais ne sont pas affichées
-    description: descM ? decode(descM[1]).split('\n').filter(l => !/^\s*(D[ée]nivel[ée] positif|Source|IBP[^:\n]*)\s*:/i.test(l)).join('\n').trim().slice(0, 1500) : '',
+    description: descM ? decode(descM[1]).split('\n').filter(l => !/^\s*(D[ée]nivel[ée] positif|Source|IBP[^:\n]*|Communes travers[ée]es)\s*:/i.test(l)).join('\n').trim().slice(0, 1500) : '',
+    // La liste des communes n'est pas affichée mais sert à la recherche
+    communes: communesM ? communesM[1].trim() : '',
     depart: [+pts[0][0].toFixed(5), +pts[0][1].toFixed(5)],
     apercu: apercu(pts),
   });

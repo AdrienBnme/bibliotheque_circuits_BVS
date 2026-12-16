@@ -194,7 +194,7 @@ function visibles() {
     if (filtre === 'l' && c.distanceKm <= 90) return false;
     if (!q) return true;
     if (/^\d+$/.test(q)) return String(c.numero).startsWith(q);
-    return (c.nom + ' ' + (c.description || '')).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').includes(q.normalize('NFD').replace(/\p{M}/gu, ''));
+    return (c.nom + ' ' + (c.description || '') + ' ' + (c.communes || '')).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').includes(q.normalize('NFD').replace(/\p{M}/gu, ''));
   }).sort((a, b) => (a[tri] ?? 0) - (b[tri] ?? 0) || a.numero - b.numero);
 }
 
