@@ -105,6 +105,12 @@ main{padding:22px 0 60px}
 .btn{display:inline-flex;align-items:center;gap:8px;height:52px;padding:0 20px;border-radius:12px;font-weight:600;text-decoration:none;border:2px solid var(--orange);color:var(--ink);background:transparent;cursor:pointer}
 .btn.primary{background:var(--orange);color:var(--noir)}
 .btn svg{width:20px;height:20px}
+.wa{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 18px}
+.wa h3{margin:0 0 10px;font-size:16px}
+.wa-champs{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.wa label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);flex:1 1 110px}
+.wa select{height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;font-weight:600}
+.btn.wa-btn{background:#25d366;border-color:#25d366;color:#fff;flex:2 1 220px;justify-content:center}
 .aide{display:none;background:var(--card,rgba(253,165,5,.08));border:2px solid var(--orange);border-radius:12px;padding:12px 16px;margin:-6px 0 18px;font-size:15px;line-height:1.5}
 .aide.on{display:block}
 .aide h3{margin:0 0 6px;font-size:16px}
@@ -250,6 +256,14 @@ body.mode-carte main{padding-bottom:16px}
    <button class="btn" id="partage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1"/></svg>Copier le lien</button>
    <button class="btn" id="garmin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 20V9m-5 5l5-5 5 5M5 4h14"/></svg>Envoyer vers Garmin</button>
    <a class="btn" id="gmaps" target="_blank" rel="noopener">Départ dans Maps</a>
+  </div>
+  <div class="wa" id="wa">
+   <h3>Annoncer la sortie sur WhatsApp</h3>
+   <div class="wa-champs">
+    <label>Jour<select id="waJour"><option>Samedi</option><option>Dimanche</option></select></label>
+    <label>Groupe<select id="waGroupe"><option>1</option><option>2</option><option>3</option></select></label>
+    <button class="btn wa-btn" id="waEnvoyer"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 001.8-1.2 2.2 2.2 0 00.1-1.3c0-.1-.2-.2-.4-.3z"/></svg>Partager sur WhatsApp</button>
+   </div>
   </div>
   <div class="aide" id="aideGarmin" role="status">
    <div id="aideTel">
@@ -705,6 +719,25 @@ $('#garmin').addEventListener('click', () => {
   }
   window.open('https://connect.garmin.com/modern/courses', '_blank', 'noopener');
   telechargerGarmin(g); aideGarmin(false, false, g); });
+// Annonce WhatsApp : jour et groupe choisis (mémorisés), le reste vient de la fiche ; *…* = gras WhatsApp
+function messageWhatsApp(c) {
+  const jour = $('#waJour').value, groupe = $('#waGroupe').value;
+  const chiffres = [fmt(c.distanceKm) + ' km', '⛰ ' + fmt(c.denivelePositif) + ' m D+'];
+  if (c.ibp != null) chiffres.push('IBP ' + fmt(c.ibp));
+  const lignes = ['🚴 *' + jour + ' – Groupe ' + groupe + '*', 'Circuit n°' + c.numero + ' – ' + c.nom, '📏 ' + chiffres.join(' · ')];
+  const m = /Itinéraire\s*:\s*(.+)/.exec(c.description || '');
+  if (m) lignes.push('🛣 ' + m[1].trim().replace(/\s+-\s+/g, ' – '));
+  lignes.push('👉 ' + location.href.split('#')[0] + '#c' + c.numero, 'Bonne sortie à tous !');
+  return lignes.join('\n');
+}
+['waJour', 'waGroupe'].forEach(id => {
+  try { const v = localStorage.getItem('bvs-' + id); if (v) $('#' + id).value = v; } catch (e) {}
+  $('#' + id).addEventListener('change', e => { try { localStorage.setItem('bvs-' + id, e.target.value); } catch (er) {} });
+});
+$('#waEnvoyer').addEventListener('click', () => {
+  if (!courant) return;
+  window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(messageWhatsApp(courant)), '_blank', 'noopener');
+});
 $('#partage').addEventListener('click', async () => { const u = location.href.split('#')[0] + '#c' + courant.numero;
   try { if (navigator.share) await navigator.share({ title: `Circuit ${courant.numero} · ${courant.nom}`, url: u }); else { await navigator.clipboard.writeText(u); toast('Lien copié'); } }
   catch (e) { try { await navigator.clipboard.writeText(u); toast('Lien copié'); } catch (e2) { toast(u); } } });
