@@ -37,6 +37,10 @@ button[disabled]{opacity:.6}
 .msg.ok{display:block;background:#eaf7ee;color:#1e6b35}
 .msg.err{display:block;background:#fdecea;color:#a3271b}
 .note{color:var(--mute);font-size:14px;margin-top:16px}
+.doublon{display:none;margin-top:10px;padding:12px 14px;border-radius:12px;font-size:15px}
+.doublon.alerte{display:block;background:#fff4e5;color:#8a4b00;border:1.5px solid #f5b971}
+.doublon.ok{display:block;background:#eaf7ee;color:#1e6b35}
+.doublon a{color:inherit;font-weight:600}
 </style>
 </head>
 <body>
@@ -55,6 +59,7 @@ button[disabled]{opacity:.6}
 
  <label for="fichier">Fichier GPX <span class="aide">Exporté depuis Garmin Connect, Strava, Komoot, Openrunner…</span></label>
  <input type="file" id="fichier" name="fichier" accept=".gpx,application/gpx+xml,application/octet-stream" required>
+ <div class="doublon" id="doublon" role="status"></div>
 
  <label for="mot">Pourquoi tu l'aimes ? <span class="aide">Facultatif, une phrase pour donner envie</span></label>
  <textarea id="mot" name="mot" maxlength="300"></textarea>
@@ -72,6 +77,7 @@ button[disabled]{opacity:.6}
  <p class="note">Ce qui est envoyé : ton prénom, le nom du circuit, la trace (positions et altitudes seulement : les heures et la fréquence cardiaque sont retirées) et tes commentaires. Ton prénom peut apparaître dans la description du circuit.</p>
 </form>
 </main>
+<script src="recouvrement.js"></script>
 <script>
 (function () {
   // Adresse du relais (Google Apps Script, relais/apps-script.gs, adresse en /exec) : à renseigner une fois le relais déployé.
@@ -80,6 +86,66 @@ button[disabled]{opacity:.6}
   var f = document.getElementById('f'), msg = document.getElementById('msg'), btn = document.getElementById('envoyer');
   function afficher(texte, ok) { msg.textContent = texte; msg.className = 'msg ' + (ok ? 'ok' : 'err'); }
   try { var memo = localStorage.getItem('bvs-prenom'); if (memo) f.prenom.value = memo; } catch (e) {}
+
+  // Lecture des points d'un GPX (traces ou routes)
+  function lirePoints(xml) {
+    var pts = [], re = /<(trkpt|rtept)\b([^>]*)/g, m;
+    var sansRoutes = /<trkpt\b/.test(xml) ? xml.replace(/<rte\b[\s\S]*?<\/rte>/g, '') : xml;
+    while ((m = re.exec(sansRoutes))) {
+      var lat = parseFloat((m[2].match(/lat\s*=\s*["']([^"']+)/) || [])[1]);
+      var lon = parseFloat((m[2].match(/lon\s*=\s*["']([^"']+)/) || [])[1]);
+      if (isFinite(lat) && isFinite(lon)) pts.push([lat, lon]);
+    }
+    return pts;
+  }
+  function charger(url, ok) {
+    var x = new XMLHttpRequest();
+    x.open('GET', url);
+    x.onload = function () { try { ok(JSON.parse(x.responseText)); } catch (e) { ok(null); } };
+    x.onerror = function () { ok(null); };
+    x.send();
+  }
+
+  // Doublons : dès qu'un GPX est choisi, on le compare aux circuits du site (tracés simplifiés de traces.json).
+  // Ça tourne pendant que l'adhérent remplit la suite du formulaire, et n'empêche jamais l'envoi.
+  var existants = null, zone = document.getElementById('doublon');
+  function existantsPrets(ok) {
+    if (existants) return ok(existants);
+    charger('circuits.json', function (cat) {
+      charger('traces.json', function (traces) {
+        if (!cat || !traces) return ok(null);
+        existants = cat.circuits.filter(function (c) { return traces[c.numero]; })
+          .map(function (c) { return { numero: c.numero, nom: c.nom, pts: traces[c.numero] }; });
+        ok(existants);
+      });
+    });
+  }
+  function verifierDoublon(fichier) {
+    zone.className = 'doublon'; zone.textContent = '';
+    if (!fichier || !window.Recouvrement || !window.FileReader) return;
+    var lecteur = new FileReader();
+    lecteur.onload = function () {
+      var pts = lirePoints(String(lecteur.result));
+      if (pts.length < 2) return;
+      existantsPrets(function (ex) {
+        if (!ex) return;
+        var t0 = Date.now(), res = window.Recouvrement.doublons(pts, ex, 0.8);
+        if (window.console) console.log('Vérification des doublons : ' + (Date.now() - t0) + ' ms');
+        if (res.length) {
+          var c = res[0];
+          zone.className = 'doublon alerte';
+          zone.innerHTML = '⚠️ Ce circuit ressemble beaucoup au <a href="./#c' + c.numero + '" target="_blank" rel="noopener">n° ' + c.numero + ' – '
+            + c.nom.replace(/[<>&"]/g, '') + '</a> (' + Math.round(c.recouvrement * 100) + ' % du tracé en commun). '
+            + 'Vérifie qu\'il n\'est pas déjà dans la bibliothèque. Tu peux quand même l\'envoyer si c\'est une variante.';
+        } else {
+          zone.className = 'doublon ok';
+          zone.textContent = '✓ Nouveau circuit : il ne ressemble à aucun circuit de la bibliothèque.';
+        }
+      });
+    };
+    lecteur.readAsText(fichier);
+  }
+  f.fichier.addEventListener('change', function () { verifierDoublon(f.fichier.files && f.fichier.files[0]); });
 
   f.addEventListener('submit', function (e) {
     e.preventDefault();
@@ -106,7 +172,7 @@ button[disabled]{opacity:.6}
         btn.disabled = false; btn.textContent = 'Envoyer ma proposition';
         if (xhr.status === 200 && rep.ok) {
           afficher('Merci ' + f.prenom.value.trim() + ' ! Ta proposition est bien arrivée. Elle sera ajoutée après vérification.', true);
-          f.nom.value = ''; f.mot.value = ''; f.incontournable.value = ''; f.fichier.value = '';
+          f.nom.value = ''; f.mot.value = ''; f.incontournable.value = ''; f.fichier.value = ''; zone.className = 'doublon';
         } else afficher(rep.erreur || 'L\'envoi a échoué. Réessaie dans quelques minutes.');
       };
       xhr.onerror = xhr.ontimeout = function () {
