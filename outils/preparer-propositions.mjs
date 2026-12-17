@@ -288,12 +288,12 @@ async function preparer(id, resume) {
 // Renumérote un circuit ajouté dont le numéro a été pris entre-temps sur main
 function verifierNumeros(listeMain, resume) {
   const main = readFileSync(listeMain, 'utf8').split('\n').map(l => l.replace(/^gpx\//, '').trim()).filter(f => /\.gpx$/i.test(f));
-  const pris = new Map(main.map(f => [numero(f), f]));
   const ici = readdirSync(dossierGpx).filter(f => /\.gpx$/i.test(f));
   for (const f of ici) {
     if (main.includes(f)) continue;
     const n = numero(f);
-    if (n == null || !pris.has(n)) continue;
+    // Numéro pris seulement si un autre fichier venant de main le porte encore (un circuit renommé garde son numéro)
+    if (n == null || !ici.some(g => g !== f && numero(g) === n && main.includes(g))) continue;
     const nouveau = maxNumero([...main, ...readdirSync(dossierGpx)]) + 1;
     const nomNouveau = f.replace(/^\s*\d+/, String(nouveau));
     const xml = readFileSync(join(dossierGpx, f), 'utf8').split(`<name>${n} - `).join(`<name>${nouveau} - `);
