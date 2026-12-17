@@ -713,6 +713,8 @@ function telechargerGarmin(g) {
   const a = document.createElement('a'); a.href = u; a.download = g.fichier; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(u), 10000);
 }
+// « Télécharger le GPX » donne aussi le fichier simplifié (le fichier d'origine seulement si le tracé n'est pas encore chargé)
+$('#dl').addEventListener('click', e => { const g = fichierGarmin(); if (g) { e.preventDefault(); telechargerGarmin(g); } });
 function aideGarmin(tel, partage, g) {
   $('#etapePartage').hidden = !partage; $('#etapeFichier').hidden = !!partage;
   const nom = g ? g.fichier : $('#dl').getAttribute('download');
