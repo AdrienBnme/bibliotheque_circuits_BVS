@@ -149,6 +149,9 @@ main{padding:22px 0 60px}
 body.avec-bandeau main{padding-bottom:150px}
 body.avec-bandeau .toast{bottom:160px}
 footer{color:var(--mute);font-size:13px;padding:0 0 30px}
+.proposer-bloc{text-align:center;margin:22px 0 18px}
+.proposer{display:inline-block;padding:12px 20px;border-radius:999px;background:#fff;color:#b8320f;border:2px solid var(--orange);font-weight:600;text-decoration:none;box-shadow:var(--ombre)}
+.proposer:active{background:var(--orange);color:#fff}
 /* Barre « N circuits » + bascule Liste / Carte */
 .barre{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px}
 .barre .count{margin:0}
@@ -159,7 +162,7 @@ footer{color:var(--mute);font-size:13px;padding:0 0 30px}
 /* Carte de tous les circuits */
 #vueCarte{display:none}
 body.mode-carte #vueCarte{display:block}
-body.mode-carte #liste,body.mode-carte footer{display:none}
+body.mode-carte #liste,body.mode-carte footer,body.mode-carte .proposer-bloc{display:none}
 body.mode-carte main{padding-bottom:16px}
 #carteTout{height:60vh;min-height:320px;border-radius:18px;border:1px solid var(--line);background:#eee9e2;box-shadow:var(--ombre)}
 .mfiche{position:absolute;left:10px;right:10px;bottom:22px;z-index:1001;max-width:480px;margin:0 auto;background:var(--card);color:var(--ink);border:1.5px solid #f6c7b0;border-radius:14px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.3);display:none;font:15px/1.4 Inter,system-ui,sans-serif;cursor:default}
@@ -242,6 +245,7 @@ body.mode-carte main{padding-bottom:16px}
   </div>
  </div>
  <ul class="grid" id="liste"></ul>
+ <p class="proposer-bloc"><a class="proposer" href="proposer.html">➕ Tu connais un beau circuit ? Propose-le au club</a></p>
  <div id="vueCarte"><div id="carteTout">
   <div class="mfiche" id="mfiche" role="region" aria-label="Circuit sélectionné"></div>
  </div></div>
