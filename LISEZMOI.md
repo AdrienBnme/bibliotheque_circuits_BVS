@@ -42,7 +42,7 @@ La distance, le dénivelé et le tracé sont calculés automatiquement à partir
 Pour retirer un circuit : ouvrir le fichier dans `gpx`, menu **…** › **Delete file**.
 Pour renommer : modifier le nom du fichier (en gardant le numéro au début).
 
-Les circuits 1 à 42 viennent des parcours publics du compte Openrunner « bvs-bureau » (récupérés le 16/12/2026). Il n'y a pas de n° 38 ; les n° 40 à 42 sont les parcours qui n'avaient pas de numéro sur Openrunner.
+Les circuits viennent des parcours publics du compte Openrunner « bvs-bureau » (récupérés le 16/12/2026), puis des propositions des adhérents. Le 17/12/2026, le n° 24 (doublon du 16) a été retiré et les trous comblés : « Retenue de Briax » est devenu le n° 24 et « Randonnée Les Bacchantes » le n° 38 ; les autres numéros n'ont pas changé.
 
 Le dénivelé affiché est celui d'Openrunner quand la description du GPX contient une ligne « Dénivelé positif : 949 m » ; sinon il est calculé à partir du GPX.
 
