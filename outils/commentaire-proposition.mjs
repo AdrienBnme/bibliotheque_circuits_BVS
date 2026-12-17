@@ -3,7 +3,9 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 import { decode, lirePoints, dist, numero } from './lib-gpx.mjs';
+const Recouvrement = createRequire(import.meta.url)('../recouvrement.js');
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
 const [fichierResume, urlCaptures, ...numeros] = process.argv.slice(2);
@@ -16,6 +18,9 @@ for (const r of resume.filter(r => r.erreur)) lignes.push(`❌ **La proposition 
 for (const r of resume.filter(r => r.renumerote)) lignes.push(`🔢 Le n° ${r.ancien} a été pris entre-temps par un autre circuit : celui-ci devient le **n° ${r.numero}**.`, '');
 
 const fichiers = readdirSync(join(racine, 'gpx'));
+// Circuits déjà sur le site (hors circuits ajoutés par cette proposition), pour repérer les doublons (≥ 80 % de tracé commun)
+const existants = fichiers.filter(f => /\.gpx$/i.test(f) && !numeros.map(Number).includes(numero(f)))
+  .map(f => ({ numero: numero(f), nom: f.replace(/\.gpx$/i, '').replace(/^\s*\d+\s*-\s*/, ''), pts: lirePoints(readFileSync(join(racine, 'gpx', f), 'utf8')) }));
 for (const n of numeros) {
   const f = fichiers.find(x => numero(x) === Number(n));
   if (!f) continue;
@@ -32,6 +37,7 @@ for (const n of numeros) {
     '**Description affichée :**', '', ...visible.split('\n').map(l => '> ' + l), '',
     ...(val(/Source\s*:\s*([^\n]+)/i) ? [`<sub>Source : ${val(/Source\s*:\s*([^\n]+)/i)}</sub>`, ''] : []),
     ...alertes.map(a => `⚠️ ${a}`), ...(alertes.length ? [''] : []),
+    ...Recouvrement.doublons(pts, existants, 0.8).flatMap(d => [`🔁 **Doublon probable** : ${Math.round(d.recouvrement * 100)} % du tracé en commun avec le n° ${d.numero} – ${d.nom}.`, '']),
     `<img src="${urlCaptures}/${n}-telephone.png" width="300" alt="Téléphone"> <img src="${urlCaptures}/${n}-ordinateur.png" width="520" alt="Ordinateur">`, '');
 }
 if (numeros.length) lignes.push(`<details><summary>Bas de la liste sur téléphone</summary><img src="${urlCaptures}/liste-telephone.png" width="300"></details>`, '');
