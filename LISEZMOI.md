@@ -67,3 +67,30 @@ Secteur : ligne cachée `Secteur : Tarn` (ou `Lauragais`, `Sud`) dans la descrip
 - Le site est public : toute personne qui a le lien peut voir les circuits.
 - Le fond de carte vient d'OpenStreetMap ; la bibliothèque de carte (Leaflet) est incluse dans le dossier `vendor`.
 - Les adhérents peuvent ajouter le site à l'écran d'accueil de leur téléphone (menu du navigateur › « Ajouter à l'écran d'accueil »).
+
+## Propositions de circuits par les adhérents
+
+Les adhérents proposent un circuit depuis la page **Proposer un circuit** (`proposer.html`, lien en bas de la liste) : un fichier GPX ou un lien Openrunner public, plus le code du club.
+
+1. Le relais (Google Apps Script, `relais/apps-script.gs`, dans le compte Google d'Adrien) vérifie le code et le fichier, puis crée une *pull request* « Proposition : … ».
+2. Le workflow **Préparer une proposition** donne le numéro suivant, complète les altitudes manquantes (IGN), calcule le D+ avec le moteur de gpx.studio, l'IBP, le secteur, écrit la description au modèle du club, retire heures et cardio du GPX, puis poste en commentaire un aperçu avec captures téléphone et ordinateur.
+3. **Merge** = publication sur le site. **Close** = refus. Pour retoucher la description avant : *Files changed › … › Edit file* ; l'aperçu est refait tout seul.
+
+Si deux propositions sont ouvertes en même temps, publier la première, puis cliquer **Update branch** sur la seconde : son numéro est recalculé.
+
+### Mise en place (une seule fois)
+
+1. **Clé IBP** : *Settings › Secrets and variables › Actions › New repository secret*, nom `IBP_API_KEY`, valeur = la clé ibpindex.com.
+2. **Jeton GitHub pour le relais** : *github.com › Settings › Developer settings › Fine-grained tokens › Generate new token*, dépôt `bibliotheque_circuits_bvs` seulement, permissions **Contents** et **Pull requests** en *Read and write*. Copier le jeton.
+3. **Relais Google Apps Script** (gratuit) :
+   1. Ouvrir <https://script.google.com> avec le compte Google, **Nouveau projet**, le renommer « Relais circuits BVS ».
+   2. Effacer le contenu de `Code.gs`, coller tout `relais/apps-script.gs`, enregistrer (icône disquette).
+   3. **Paramètres du projet** (roue dentée) › **Propriétés du script** › ajouter :
+      `GITHUB_TOKEN` = le jeton de l'étape 2 ; `CODE_CLUB` = le code donné aux adhérents ; `DEPOT` = `adrienbnme/bibliotheque_circuits_bvs`.
+   4. **Déployer › Nouveau déploiement**, type **Application Web** : « Exécuter en tant que : **Moi** », « Qui a accès : **Tout le monde** », **Déployer**, puis autoriser l'accès (Google affiche « application non validée » : *Paramètres avancés › Accéder à Relais circuits BVS*).
+   5. Copier l'**URL de l'application Web** (elle finit par `/exec`). En l'ouvrant dans un navigateur, on doit lire « en service ».
+4. Coller cette adresse dans `var RELAIS = '…'` en haut du script de `proposer.html`.
+   Après une modification du script, refaire **Déployer › Gérer les déploiements › Modifier › Nouvelle version** pour garder la même adresse.
+5. Conseillé : *Settings › General › Automatically delete head branches* (les branches des propositions disparaissent après fusion ou refus).
+
+Les captures des aperçus sont rangées dans la branche `apercus` (jamais publiée sur le site).

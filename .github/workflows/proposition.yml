@@ -1,0 +1,99 @@
+# Prépare chaque proposition de circuit (pull request) : numéro, D+ gpx.studio, IBP, secteur, description,
+# puis poste en commentaire un aperçu avec captures téléphone et ordinateur.
+# Rien n'est publié ici : la publication se fait seulement quand Adrien clique sur « Merge ».
+name: Préparer une proposition
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths: ['propositions/**', 'gpx/**']
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Numéro de la pull request à préparer de nouveau
+        required: true
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: proposition-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: true
+jobs:
+  preparer:
+    # Seulement les propositions du dépôt lui-même (pas les copies d'autres comptes GitHub)
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number || inputs.pr }}
+    steps:
+      - name: Branche de la proposition
+        id: pr
+        run: echo "branche=$(gh api repos/${{ github.repository }}/pulls/$PR --jq .head.ref)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.pr.outputs.branche }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Moteur de calcul du D+ de gpx.studio (nécessite Rust « beta » pour l'instant)
+      - uses: dtolnay/rust-toolchain@beta
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: outils/denivele-gpxstudio
+      - name: Compiler le calcul du D+ (gpx.studio)
+        run: cargo build --release --manifest-path outils/denivele-gpxstudio/Cargo.toml
+      - uses: actions/cache@v4
+        with:
+          path: .cache-communes
+          key: communes-v1
+      - name: Préparer les propositions
+        env:
+          IBP_API_KEY: ${{ secrets.IBP_API_KEY }}
+        run: |
+          git fetch -q origin main
+          git ls-tree --name-only origin/main gpx/ > /tmp/fichiers-main.txt
+          node outils/preparer-propositions.mjs --base /tmp/fichiers-main.txt --resume /tmp/resume.json
+      - name: Enregistrer le circuit préparé
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A gpx propositions
+          if ! git diff --cached --quiet; then
+            git commit -m "Préparation automatique de la proposition"
+            git push origin HEAD:${{ steps.pr.outputs.branche }}
+          fi
+      - name: Circuits ajoutés
+        id: ajouts
+        run: |
+          nums=$(git diff --name-only --diff-filter=AR origin/main...HEAD -- gpx/ | sed -E 's#^gpx/([0-9]+).*#\1#' | grep -E '^[0-9]+$' | tr '\n' ' ')
+          echo "numeros=$nums" >> "$GITHUB_OUTPUT"
+          echo "Circuits ajoutés : $nums"
+      - name: Captures téléphone et ordinateur
+        if: steps.ajouts.outputs.numeros != ''
+        run: |
+          node outils/generer-catalogue.mjs
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+          node outils/captures.mjs /tmp/captures ${{ steps.ajouts.outputs.numeros }}
+      - name: Mettre les captures en ligne (branche apercus)
+        id: captures
+        if: steps.ajouts.outputs.numeros != ''
+        run: |
+          dossier="pr-$PR/$(git rev-parse --short HEAD)"
+          git worktree add --detach /tmp/apercus
+          cd /tmp/apercus
+          if git ls-remote --exit-code origin apercus >/dev/null; then
+            git fetch -q origin apercus && git checkout -q -B apercus FETCH_HEAD
+          else
+            git checkout -q --orphan apercus && git rm -rfq .
+          fi
+          mkdir -p "$dossier" && cp /tmp/captures/*.png "$dossier/"
+          git add "$dossier" && git commit -qm "Captures de la proposition #$PR"
+          git push -q origin apercus
+          echo "url=https://raw.githubusercontent.com/${{ github.repository }}/apercus/$dossier" >> "$GITHUB_OUTPUT"
+      - name: Commenter la proposition
+        run: |
+          node outils/commentaire-proposition.mjs /tmp/resume.json "${{ steps.captures.outputs.url }}" ${{ steps.ajouts.outputs.numeros }} > /tmp/commentaire.md
+          [ -s /tmp/commentaire.md ] || exit 0
+          gh pr comment "$PR" --repo ${{ github.repository }} --body-file /tmp/commentaire.md

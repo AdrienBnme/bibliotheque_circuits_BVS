@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Proposer un circuit – Circuits du BVS</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="img/favicon-v4.png">
+<meta name="theme-color" content="#e5441d">
+<style>
+:root{--bg:#fbf7f4;--ink:#1d1b1a;--mute:#6b6460;--line:#f0e6df;--orange:#f05a22;
+ --degrade:linear-gradient(120deg,#d2321a 0%,#e5441d 50%,#f2621f 100%);
+ --ombre:0 1px 2px rgba(120,50,20,.06),0 6px 18px rgba(120,50,20,.07)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+header{background:#e5441d;background:var(--degrade);color:#fff;padding:14px 16px 18px;border-radius:0 0 22px 22px}
+header a{color:#fff;text-decoration:none;font-weight:600;display:inline-block;margin-bottom:8px}
+h1{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;font-size:30px;line-height:1.05;margin:0}
+header p{margin:6px 0 0;opacity:.95;font-size:15px}
+main{max-width:640px;margin:0 auto;padding:18px 16px 40px}
+form{background:#fff;border-radius:18px;padding:18px;box-shadow:var(--ombre)}
+label{display:block;font-weight:600;margin:16px 0 6px}
+label:first-child{margin-top:0}
+.aide{display:block;font-weight:400;color:var(--mute);font-size:14px}
+input[type=text],input[type=url],textarea{width:100%;font:inherit;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:inherit}
+input:focus,textarea:focus{outline:none;border-color:var(--orange)}
+input[type=file]{font:inherit;width:100%}
+textarea{min-height:70px;resize:vertical}
+.ou{text-align:center;color:var(--mute);margin:10px 0 0;font-size:14px}
+.cache{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+button{margin-top:20px;width:100%;font:600 17px Inter,sans-serif;color:#fff;background:#e5441d;background:var(--degrade);border:0;border-radius:999px;padding:14px}
+button[disabled]{opacity:.6}
+.msg{margin-top:14px;padding:12px 14px;border-radius:12px;display:none}
+.msg.ok{display:block;background:#eaf7ee;color:#1e6b35}
+.msg.err{display:block;background:#fdecea;color:#a3271b}
+.note{color:var(--mute);font-size:14px;margin-top:16px}
+</style>
+</head>
+<body>
+<header>
+ <a href="./">← Retour aux circuits</a>
+ <h1>Proposer un circuit</h1>
+ <p>Ton circuit sera vérifié avant d'être ajouté à la bibliothèque du club.</p>
+</header>
+<main>
+<form id="f" novalidate>
+ <label for="prenom">Ton prénom</label>
+ <input type="text" id="prenom" name="prenom" maxlength="40" autocomplete="given-name" required>
+
+ <label for="nom">Nom du circuit <span class="aide">Par exemple : « Les crêtes de Caraman »</span></label>
+ <input type="text" id="nom" name="nom" maxlength="60" required>
+
+ <label for="fichier">Fichier GPX <span class="aide">Exporté depuis Garmin Connect, Strava, Komoot, Openrunner…</span></label>
+ <input type="file" id="fichier" name="fichier" accept=".gpx,application/gpx+xml,application/octet-stream">
+ <p class="ou">ou</p>
+ <label for="lien">Lien d'un parcours Openrunner public</label>
+ <input type="url" id="lien" name="lien" placeholder="https://www.openrunner.com/route-details/…" inputmode="url">
+
+ <label for="mot">Pourquoi tu l'aimes ? <span class="aide">Facultatif, une phrase pour donner envie</span></label>
+ <textarea id="mot" name="mot" maxlength="300"></textarea>
+
+ <label for="incontournable">À ne pas manquer <span class="aide">Facultatif : une côte, un point de vue…</span></label>
+ <input type="text" id="incontournable" name="incontournable" maxlength="200">
+
+ <label for="code">Code du club <span class="aide">Donné dans le groupe WhatsApp du club</span></label>
+ <input type="text" id="code" name="code" maxlength="40" autocomplete="off" autocapitalize="off" required>
+
+ <div class="cache" aria-hidden="true"><label for="site">Ne pas remplir</label><input type="text" id="site" name="site" tabindex="-1" autocomplete="off"></div>
+
+ <button type="submit" id="envoyer">Envoyer ma proposition</button>
+ <div class="msg" id="msg" role="status"></div>
+ <p class="note">Ce qui est envoyé : ton prénom, le nom du circuit, la trace (positions et altitudes seulement : les heures et la fréquence cardiaque sont retirées) et tes commentaires. Ton prénom peut apparaître dans la description du circuit.</p>
+</form>
+</main>
+<script>
+(function () {
+  // Adresse du relais (Google Apps Script, relais/apps-script.gs, adresse en /exec) : à renseigner une fois le relais déployé.
+  var RELAIS = 'https://script.google.com/macros/s/AKfycbwuElvOOAPjXiRCa2piApj5uW8s35LgSmtGLg-wKRSKq64Xvt3iCov7NQJzC3dXJokM/exec';
+
+  var f = document.getElementById('f'), msg = document.getElementById('msg'), btn = document.getElementById('envoyer');
+  function afficher(texte, ok) { msg.textContent = texte; msg.className = 'msg ' + (ok ? 'ok' : 'err'); }
+  try { var memo = localStorage.getItem('bvs-prenom'); if (memo) f.prenom.value = memo; } catch (e) {}
+
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var fichier = f.fichier.files && f.fichier.files[0], lien = f.lien.value.trim();
+    if (!f.prenom.value.trim() || !f.nom.value.trim()) return afficher('Indique ton prénom et le nom du circuit.');
+    if (!fichier && !lien) return afficher('Ajoute un fichier GPX ou un lien Openrunner.');
+    if (fichier && !/\.gpx$/i.test(fichier.name)) return afficher('Le fichier doit être un GPX (.gpx).');
+    if (fichier && fichier.size > 5 * 1024 * 1024) return afficher('Le fichier GPX est trop gros (5 Mo au plus).');
+    if (!fichier && !/openrunner\.com\/.*\d{4,}/i.test(lien)) return afficher('Ce lien ne ressemble pas à un parcours Openrunner.');
+    if (!f.code.value.trim()) return afficher('Indique le code du club.');
+    if (!RELAIS) return afficher('L\'envoi n\'est pas encore ouvert. Réessaie bientôt !');
+    try { localStorage.setItem('bvs-prenom', f.prenom.value.trim()); } catch (er) {}
+
+    btn.disabled = true; btn.textContent = 'Envoi en cours…'; msg.className = 'msg';
+    function envoyer(texteGpx) {
+      var donnees = { prenom: f.prenom.value, nom: f.nom.value, lien: fichier ? '' : lien, mot: f.mot.value,
+        incontournable: f.incontournable.value, code: f.code.value, site: f.site.value, gpx: texteGpx || '' };
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', RELAIS);
+      // text/plain : évite la requête préalable CORS, que Google Apps Script ne sait pas traiter
+      xhr.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
+      xhr.timeout = 90000;
+      xhr.onload = function () {
+        var rep = {}; try { rep = JSON.parse(xhr.responseText); } catch (er) {}
+        btn.disabled = false; btn.textContent = 'Envoyer ma proposition';
+        if (xhr.status === 200 && rep.ok) {
+          afficher('Merci ' + f.prenom.value.trim() + ' ! Ta proposition est bien arrivée. Elle sera ajoutée après vérification.', true);
+          f.nom.value = ''; f.lien.value = ''; f.mot.value = ''; f.incontournable.value = ''; f.fichier.value = '';
+        } else afficher(rep.erreur || 'L\'envoi a échoué. Réessaie dans quelques minutes.');
+      };
+      xhr.onerror = xhr.ontimeout = function () {
+        btn.disabled = false; btn.textContent = 'Envoyer ma proposition';
+        afficher('L\'envoi a échoué (connexion ?). Réessaie dans quelques minutes.');
+      };
+      xhr.send(JSON.stringify(donnees));
+    }
+    if (!fichier) return envoyer('');
+    var lecteur = new FileReader();
+    lecteur.onload = function () { envoyer(lecteur.result); };
+    lecteur.onerror = function () { btn.disabled = false; btn.textContent = 'Envoyer ma proposition'; afficher('Impossible de lire ce fichier GPX.'); };
+    lecteur.readAsText(fichier);
+  });
+})();
+</script>
+</body>
+</html>
