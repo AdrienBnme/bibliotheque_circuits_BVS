@@ -22,7 +22,8 @@ function doPost(e) {
     return repondre(traiter(JSON.parse((e && e.postData && e.postData.contents) || '{}')));
   } catch (err) {
     console.error(err && err.stack || err);
-    return repondre({ ok: false, erreur: 'Le serveur du club n\'a pas pu enregistrer la proposition. Réessaie plus tard.' });
+    var indice = String(err && err.message || err).replace(/Bearer\s+\S+/g, '').slice(0, 160);
+    return repondre({ ok: false, erreur: 'Le serveur du club n\'a pas pu enregistrer la proposition. Réessaie plus tard. (Détail : ' + indice + ')' });
   }
 }
 
@@ -63,17 +64,31 @@ function traiter(d) {
   var proposition = { prenom: prenom, nom: nom, mot: mot, incontournable: incontournable, recu: recu };
 
   var depot = props.getProperty('DEPOT'), jeton = props.getProperty('GITHUB_TOKEN');
+  // Appel à l'API GitHub, avec 3 essais si GitHub est lent ou en erreur passagère (5xx, délai dépassé)
   function gh(chemin, methode, corps) {
-    var rep = UrlFetchApp.fetch('https://api.github.com/repos/' + depot + chemin, {
-      method: methode || 'get',
-      contentType: 'application/json',
-      headers: { Authorization: 'Bearer ' + jeton, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
-      payload: corps ? JSON.stringify(corps) : undefined,
-      muteHttpExceptions: true
-    });
-    var code = rep.getResponseCode();
-    if (code < 200 || code >= 300) throw new Error('GitHub ' + (methode || 'get') + ' ' + chemin + ' : ' + code + ' ' + rep.getContentText().slice(0, 300));
-    return JSON.parse(rep.getContentText());
+    var derniere = '';
+    for (var essai = 1; essai <= 3; essai++) {
+      try {
+        var rep = UrlFetchApp.fetch('https://api.github.com/repos/' + depot + chemin, {
+          method: methode || 'get',
+          contentType: 'application/json',
+          headers: { Authorization: 'Bearer ' + jeton, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+          payload: corps ? JSON.stringify(corps) : undefined,
+          muteHttpExceptions: true
+        });
+        var code = rep.getResponseCode();
+        if (code >= 200 && code < 300) return JSON.parse(rep.getContentText());
+        // Essai précédent arrivé malgré un délai dépassé (branche ou proposition déjà créée) : c'est bon
+        if (essai > 1 && code === 422 && /already exists/i.test(rep.getContentText())) return {};
+        derniere = 'GitHub ' + (methode || 'get') + ' ' + chemin + ' : ' + code + ' ' + rep.getContentText().slice(0, 200);
+        if (code < 500 && code !== 429) break;   // erreur définitive (jeton, droits…) : inutile de réessayer
+      } catch (err) {
+        derniere = 'GitHub ' + (methode || 'get') + ' ' + chemin + ' : ' + err;
+      }
+      console.warn('Essai ' + essai + ' : ' + derniere);
+      Utilities.sleep(2000 * essai);
+    }
+    throw new Error(derniere);
   }
   function base64(texte) { return Utilities.base64Encode(texte, Utilities.Charset.UTF_8); }
 
