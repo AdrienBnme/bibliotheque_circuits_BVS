@@ -77,7 +77,7 @@ button[disabled]{opacity:.6}
 </main>
 <script>
 (function () {
-  // Adresse du relais (Cloudflare Worker, dossier relais/ du dépôt) : à renseigner une fois le relais créé.
+  // Adresse du relais (Google Apps Script, relais/apps-script.gs, adresse en /exec) : à renseigner une fois le relais déployé.
   var RELAIS = '';
 
   var f = document.getElementById('f'), msg = document.getElementById('msg'), btn = document.getElementById('envoyer');
@@ -96,25 +96,34 @@ button[disabled]{opacity:.6}
     if (!RELAIS) return afficher('L\'envoi n\'est pas encore ouvert. Réessaie bientôt !');
     try { localStorage.setItem('bvs-prenom', f.prenom.value.trim()); } catch (er) {}
 
-    var donnees = new FormData(f);
-    if (!fichier && donnees.delete) donnees.delete('fichier');
     btn.disabled = true; btn.textContent = 'Envoi en cours…'; msg.className = 'msg';
-    var xhr = new XMLHttpRequest();
-    xhr.open('POST', RELAIS);
-    xhr.timeout = 60000;
-    xhr.onload = function () {
-      var rep = {}; try { rep = JSON.parse(xhr.responseText); } catch (er) {}
-      btn.disabled = false; btn.textContent = 'Envoyer ma proposition';
-      if (xhr.status === 200 && rep.ok) {
-        afficher('Merci ' + f.prenom.value.trim() + ' ! Ta proposition est bien arrivée. Elle sera ajoutée après vérification.', true);
-        f.nom.value = ''; f.lien.value = ''; f.mot.value = ''; f.incontournable.value = ''; f.fichier.value = '';
-      } else afficher(rep.erreur || 'L\'envoi a échoué. Réessaie dans quelques minutes.');
-    };
-    xhr.onerror = xhr.ontimeout = function () {
-      btn.disabled = false; btn.textContent = 'Envoyer ma proposition';
-      afficher('L\'envoi a échoué (connexion ?). Réessaie dans quelques minutes.');
-    };
-    xhr.send(donnees);
+    function envoyer(texteGpx) {
+      var donnees = { prenom: f.prenom.value, nom: f.nom.value, lien: fichier ? '' : lien, mot: f.mot.value,
+        incontournable: f.incontournable.value, code: f.code.value, site: f.site.value, gpx: texteGpx || '' };
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', RELAIS);
+      // text/plain : évite la requête préalable CORS, que Google Apps Script ne sait pas traiter
+      xhr.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
+      xhr.timeout = 90000;
+      xhr.onload = function () {
+        var rep = {}; try { rep = JSON.parse(xhr.responseText); } catch (er) {}
+        btn.disabled = false; btn.textContent = 'Envoyer ma proposition';
+        if (xhr.status === 200 && rep.ok) {
+          afficher('Merci ' + f.prenom.value.trim() + ' ! Ta proposition est bien arrivée. Elle sera ajoutée après vérification.', true);
+          f.nom.value = ''; f.lien.value = ''; f.mot.value = ''; f.incontournable.value = ''; f.fichier.value = '';
+        } else afficher(rep.erreur || 'L\'envoi a échoué. Réessaie dans quelques minutes.');
+      };
+      xhr.onerror = xhr.ontimeout = function () {
+        btn.disabled = false; btn.textContent = 'Envoyer ma proposition';
+        afficher('L\'envoi a échoué (connexion ?). Réessaie dans quelques minutes.');
+      };
+      xhr.send(JSON.stringify(donnees));
+    }
+    if (!fichier) return envoyer('');
+    var lecteur = new FileReader();
+    lecteur.onload = function () { envoyer(lecteur.result); };
+    lecteur.onerror = function () { btn.disabled = false; btn.textContent = 'Envoyer ma proposition'; afficher('Impossible de lire ce fichier GPX.'); };
+    lecteur.readAsText(fichier);
   });
 })();
 </script>
