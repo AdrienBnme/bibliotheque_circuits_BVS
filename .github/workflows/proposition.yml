@@ -66,7 +66,7 @@ jobs:
       - name: Circuits ajoutés
         id: ajouts
         run: |
-          nums=$(git diff --name-only --diff-filter=AR origin/main...HEAD -- gpx/ | sed -E 's#^gpx/([0-9]+).*#\1#' | grep -E '^[0-9]+$' | tr '\n' ' ')
+          nums=$(git -c core.quotePath=false diff --name-only --diff-filter=AR origin/main...HEAD -- gpx/ | sed -E 's#^gpx/([0-9]+).*#\1#' | grep -E '^[0-9]+$' | tr '\n' ' ')
           echo "numeros=$nums" >> "$GITHUB_OUTPUT"
           echo "Circuits ajoutés : $nums"
       - name: Captures téléphone et ordinateur
