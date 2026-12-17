@@ -78,7 +78,7 @@ button[disabled]{opacity:.6}
 <script>
 (function () {
   // Adresse du relais (Google Apps Script, relais/apps-script.gs, adresse en /exec) : à renseigner une fois le relais déployé.
-  var RELAIS = '';
+  var RELAIS = 'https://script.google.com/macros/s/AKfycbwuElvOOAPjXiRCa2piApj5uW8s35LgSmtGLg-wKRSKq64Xvt3iCov7NQJzC3dXJokM/exec';
 
   var f = document.getElementById('f'), msg = document.getElementById('msg'), btn = document.getElementById('envoyer');
   function afficher(texte, ok) { msg.textContent = texte; msg.className = 'msg ' + (ok ? 'ok' : 'err'); }
