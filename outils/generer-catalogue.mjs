@@ -2,7 +2,8 @@
 // - Le numéro du circuit est lu au début du nom de fichier : "22 - Côte de Montrabé.gpx" -> n° 22.
 // - Un fichier sans numéro est renommé avec le prochain numéro libre ("Mon circuit.gpx" -> "23 - Mon circuit.gpx").
 // Usage : node outils/generer-catalogue.mjs   (depuis la racine du site)
-import { readdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync, renameSync, unlinkSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decode, lirePoints, dist, stats, secteurDevine, numero } from './lib-gpx.mjs';
@@ -50,6 +51,34 @@ for (const f of fichiers.filter(f => numero(f) == null).sort((a, b) => a.localeC
   const nouveau = `${maxNum} - ${f.replace(/^[\s\-_]+/, '')}`;
   renameSync(join(dossier, f), join(dossier, nouveau));
   console.log(`Numéroté : "${f}" -> "${nouveau}"`);
+}
+fichiers = readdirSync(dossier).filter(f => f.toLowerCase().endsWith('.gpx'));
+
+// Numéros en double (propositions préparées en même temps, qui ont toutes pris max+1) :
+// le circuit arrivé le premier sur main garde son numéro, les suivants prennent les prochains
+// numéros libres, dans leur ordre d'arrivée. Aucun numéro existant n'est décalé.
+function arrivee(f) {
+  try {
+    const sortie = execFileSync('git', ['log', '--first-parent', '--follow', '-M', '--diff-filter=A', '--format=%ct', '--', `gpx/${f}`],
+      { cwd: racine, encoding: 'utf8' }).trim().split('\n').filter(Boolean);
+    return sortie.length ? +sortie[sortie.length - 1] : Infinity;
+  } catch { return Infinity; }
+}
+const parNumero = new Map();
+for (const f of fichiers) { const n = numero(f); if (n != null) parNumero.set(n, [...(parNumero.get(n) || []), f]); }
+const enTrop = [];
+for (const [n, liste] of [...parNumero].sort((a, b) => a[0] - b[0])) {
+  if (liste.length < 2) continue;
+  const tries = liste.map(f => [f, arrivee(f)]).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0], 'fr'));
+  enTrop.push(...tries.slice(1).map(([f, t]) => ({ f, n, t })));
+}
+for (const { f, n } of enTrop.sort((a, b) => a.t - b.t || a.n - b.n)) {
+  maxNum++;
+  const nouveau = f.replace(/^\s*\d+/, String(maxNum));
+  const xml = readFileSync(join(dossier, f), 'utf8').split(`<name>${n} - `).join(`<name>${maxNum} - `);
+  writeFileSync(join(dossier, nouveau), xml);
+  unlinkSync(join(dossier, f));
+  console.log(`Renuméroté (n° ${n} déjà pris) : "${f}" -> "${nouveau}"`);
 }
 fichiers = readdirSync(dossier).filter(f => f.toLowerCase().endsWith('.gpx'));
 
