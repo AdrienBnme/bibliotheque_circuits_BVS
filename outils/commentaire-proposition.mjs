@@ -8,6 +8,8 @@ import { decode, lirePoints, dist, numero } from './lib-gpx.mjs';
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
 const [fichierResume, urlCaptures, ...numeros] = process.argv.slice(2);
 const resume = existsSync(fichierResume) ? JSON.parse(readFileSync(fichierResume, 'utf8')) : [];
+// Rien à signaler (ni circuit ajouté, ni erreur) : pas de commentaire
+if (!numeros.length && !resume.length) process.exit(0);
 const lignes = ['## 🚴 Aperçu avant publication', ''];
 
 for (const r of resume.filter(r => r.erreur)) lignes.push(`❌ **La proposition ${r.id} n'a pas pu être préparée** : ${r.erreur}`, '');

@@ -95,4 +95,5 @@ jobs:
       - name: Commenter la proposition
         run: |
           node outils/commentaire-proposition.mjs /tmp/resume.json "${{ steps.captures.outputs.url }}" ${{ steps.ajouts.outputs.numeros }} > /tmp/commentaire.md
+          [ -s /tmp/commentaire.md ] || exit 0
           gh pr comment "$PR" --repo ${{ github.repository }} --body-file /tmp/commentaire.md
