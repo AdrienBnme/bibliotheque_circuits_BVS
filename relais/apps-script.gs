@@ -12,7 +12,7 @@
  * « Qui a accès : tout le monde ». L'adresse /exec obtenue va dans RELAIS (proposer.html).
  *
  * Le formulaire envoie du JSON en text/plain (pas de requête préalable CORS, que Apps Script ne gère pas) :
- *   { prenom, nom, mot, incontournable, lien, code, site, gpx }   (gpx = texte du fichier, ou vide)
+ *   { prenom, nom, mot, incontournable, code, site, gpx }   (gpx = texte du fichier GPX)
  */
 
 var TAILLE_MAX = 5 * 1024 * 1024;
@@ -47,23 +47,20 @@ function traiter(d) {
   var codeClub = String(props.getProperty('CODE_CLUB') || '').trim().toLowerCase();
   if (!codeClub || champ(d, 'code', 40).toLowerCase() !== codeClub) return { ok: false, erreur: 'Code du club incorrect.' };
 
-  var prenom = champ(d, 'prenom', 40), nom = champ(d, 'nom', 60), lien = champ(d, 'lien', 300);
+  var prenom = champ(d, 'prenom', 40), nom = champ(d, 'nom', 60);
   var mot = champ(d, 'mot', 300), incontournable = champ(d, 'incontournable', 200);
   if (!prenom || !nom) return { ok: false, erreur: 'Prénom et nom du circuit obligatoires.' };
 
   var gpx = String(d.gpx || '');
-  if (gpx) {
-    if (gpx.length > TAILLE_MAX) return { ok: false, erreur: 'Fichier trop gros (5 Mo au plus).' };
-    if (!/<gpx[\s>]/i.test(gpx.slice(0, 4000)) || !/<(trkpt|rtept)\b/i.test(gpx)) return { ok: false, erreur: 'Ce fichier n\'est pas un GPX avec une trace.' };
-  } else if (!/^https:\/\/(www\.)?openrunner\.com\/\S*\d{4,}/i.test(lien)) {
-    return { ok: false, erreur: 'Ajoute un fichier GPX ou un lien Openrunner.' };
-  }
+  if (!gpx) return { ok: false, erreur: 'Ajoute le fichier GPX du circuit.' };
+  if (gpx.length > TAILLE_MAX) return { ok: false, erreur: 'Fichier trop gros (5 Mo au plus).' };
+  if (!/<gpx[\s>]/i.test(gpx.slice(0, 4000)) || !/<(trkpt|rtept)\b/i.test(gpx)) return { ok: false, erreur: 'Ce fichier n\'est pas un GPX avec une trace.' };
 
   var recu = new Date().toISOString();
   var slug = nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'circuit';
   var id = recu.slice(0, 10) + '-' + slug + '-' + Math.random().toString(36).slice(2, 6);
   var branche = 'proposition/' + id;
-  var proposition = { prenom: prenom, nom: nom, mot: mot, incontournable: incontournable, lien: gpx ? '' : lien, recu: recu };
+  var proposition = { prenom: prenom, nom: nom, mot: mot, incontournable: incontournable, recu: recu };
 
   var depot = props.getProperty('DEPOT'), jeton = props.getProperty('GITHUB_TOKEN');
   function gh(chemin, methode, corps) {
@@ -86,13 +83,13 @@ function traiter(d) {
     message: 'Proposition de ' + prenom + ' : ' + nom, branch: branche,
     content: base64(JSON.stringify(proposition, null, 2) + '\n')
   });
-  if (gpx) gh('/contents/propositions/' + id + '/trace.gpx', 'put', { message: 'Trace GPX', branch: branche, content: base64(gpx) });
+  gh('/contents/propositions/' + id + '/trace.gpx', 'put', { message: 'Trace GPX', branch: branche, content: base64(gpx) });
   gh('/pulls', 'post', {
     title: 'Proposition : ' + nom + ' (par ' + prenom + ')',
     head: branche, base: 'main',
     body: 'Circuit proposé par **' + prenom + '** depuis le formulaire du site, le ' + recu.slice(0, 10) + '.\n\n'
       + (mot ? '> ' + mot + '\n\n' : '') + (incontournable ? 'À ne pas manquer : ' + incontournable + '\n\n' : '')
-      + (gpx ? 'Trace : fichier GPX joint.' : 'Trace : ' + lien)
+      + 'Trace : fichier GPX joint.'
       + '\n\nLa préparation automatique (numéro, D+, IBP, secteur, description, captures) arrive dans quelques minutes en commentaire. **Merge** = publication sur le site ; **Close** = refus.'
   });
   return { ok: true };

@@ -70,7 +70,7 @@ Secteur : ligne cachée `Secteur : Tarn` (ou `Lauragais`, `Sud`) dans la descrip
 
 ## Propositions de circuits par les adhérents
 
-Les adhérents proposent un circuit depuis la page **Proposer un circuit** (`proposer.html`, lien en bas de la liste) : un fichier GPX ou un lien Openrunner public, plus le code du club.
+Les adhérents proposent un circuit depuis la page **Proposer un circuit** (`proposer.html`, lien en bas de la liste) : un fichier GPX, plus le code du club.
 
 1. Le relais (Google Apps Script, `relais/apps-script.gs`, dans le compte Google d'Adrien) vérifie le code et le fichier, puis crée une *pull request* « Proposition : … ».
 2. Le workflow **Préparer une proposition** donne le numéro suivant, complète les altitudes manquantes (IGN), calcule le D+ avec le moteur de gpx.studio, l'IBP, le secteur, écrit la description au modèle du club, retire heures et cardio du GPX, puis poste en commentaire un aperçu avec captures téléphone et ordinateur.

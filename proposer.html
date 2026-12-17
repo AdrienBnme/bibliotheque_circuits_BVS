@@ -54,10 +54,7 @@ button[disabled]{opacity:.6}
  <input type="text" id="nom" name="nom" maxlength="60" required>
 
  <label for="fichier">Fichier GPX <span class="aide">Exporté depuis Garmin Connect, Strava, Komoot, Openrunner…</span></label>
- <input type="file" id="fichier" name="fichier" accept=".gpx,application/gpx+xml,application/octet-stream">
- <p class="ou">ou</p>
- <label for="lien">Lien d'un parcours Openrunner public</label>
- <input type="url" id="lien" name="lien" placeholder="https://www.openrunner.com/route-details/…" inputmode="url">
+ <input type="file" id="fichier" name="fichier" accept=".gpx,application/gpx+xml,application/octet-stream" required>
 
  <label for="mot">Pourquoi tu l'aimes ? <span class="aide">Facultatif, une phrase pour donner envie</span></label>
  <textarea id="mot" name="mot" maxlength="300"></textarea>
@@ -86,19 +83,18 @@ button[disabled]{opacity:.6}
 
   f.addEventListener('submit', function (e) {
     e.preventDefault();
-    var fichier = f.fichier.files && f.fichier.files[0], lien = f.lien.value.trim();
+    var fichier = f.fichier.files && f.fichier.files[0];
     if (!f.prenom.value.trim() || !f.nom.value.trim()) return afficher('Indique ton prénom et le nom du circuit.');
-    if (!fichier && !lien) return afficher('Ajoute un fichier GPX ou un lien Openrunner.');
+    if (!fichier) return afficher('Ajoute le fichier GPX du circuit.');
     if (fichier && !/\.gpx$/i.test(fichier.name)) return afficher('Le fichier doit être un GPX (.gpx).');
     if (fichier && fichier.size > 5 * 1024 * 1024) return afficher('Le fichier GPX est trop gros (5 Mo au plus).');
-    if (!fichier && !/openrunner\.com\/.*\d{4,}/i.test(lien)) return afficher('Ce lien ne ressemble pas à un parcours Openrunner.');
     if (!f.code.value.trim()) return afficher('Indique le code du club.');
     if (!RELAIS) return afficher('L\'envoi n\'est pas encore ouvert. Réessaie bientôt !');
     try { localStorage.setItem('bvs-prenom', f.prenom.value.trim()); } catch (er) {}
 
     btn.disabled = true; btn.textContent = 'Envoi en cours…'; msg.className = 'msg';
     function envoyer(texteGpx) {
-      var donnees = { prenom: f.prenom.value, nom: f.nom.value, lien: fichier ? '' : lien, mot: f.mot.value,
+      var donnees = { prenom: f.prenom.value, nom: f.nom.value, mot: f.mot.value,
         incontournable: f.incontournable.value, code: f.code.value, site: f.site.value, gpx: texteGpx || '' };
       var xhr = new XMLHttpRequest();
       xhr.open('POST', RELAIS);
@@ -110,7 +106,7 @@ button[disabled]{opacity:.6}
         btn.disabled = false; btn.textContent = 'Envoyer ma proposition';
         if (xhr.status === 200 && rep.ok) {
           afficher('Merci ' + f.prenom.value.trim() + ' ! Ta proposition est bien arrivée. Elle sera ajoutée après vérification.', true);
-          f.nom.value = ''; f.lien.value = ''; f.mot.value = ''; f.incontournable.value = ''; f.fichier.value = '';
+          f.nom.value = ''; f.mot.value = ''; f.incontournable.value = ''; f.fichier.value = '';
         } else afficher(rep.erreur || 'L\'envoi a échoué. Réessaie dans quelques minutes.');
       };
       xhr.onerror = xhr.ontimeout = function () {
@@ -119,7 +115,6 @@ button[disabled]{opacity:.6}
       };
       xhr.send(JSON.stringify(donnees));
     }
-    if (!fichier) return envoyer('');
     var lecteur = new FileReader();
     lecteur.onload = function () { envoyer(lecteur.result); };
     lecteur.onerror = function () { btn.disabled = false; btn.textContent = 'Envoyer ma proposition'; afficher('Impossible de lire ce fichier GPX.'); };
