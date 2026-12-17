@@ -1,0 +1,11 @@
+# Calcule le D+ d'un GPX exactement comme gpx.studio, avec son moteur open source (gpx-rs, licence MIT).
+# Usage : cargo run --release -- "fichier.gpx"   -> affiche le D+ en mètres (entier)
+[package]
+name = "denivele-gpxstudio"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+gpx-engine = { git = "https://github.com/gpxstudio/gpx.studio", rev = "2336c5aa59b3b9f19bb8311acd8ed9a7ae207743" }
+
+[workspace]
