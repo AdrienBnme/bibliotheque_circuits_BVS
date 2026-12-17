@@ -321,7 +321,9 @@ window.onerror = function (m) { var c = document.getElementById('count'); if (c 
 </script>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script>
-{
+// Tout le code dans une fonction (et non un simple bloc { }) : les anciens Safari (iOS 10-12)
+// gèrent mal les fonctions déclarées dans un bloc et perdent alors la variable $.
+(function () {
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => n == null ? '–' : n.toLocaleString('fr-FR');
@@ -809,7 +811,7 @@ charger('circuits.json?v=' + Date.now()).then(t => JSON.parse(t)).then(d => {
   let vueMemo = 'liste'; try { vueMemo = localStorage.getItem('bvs-vue') || 'liste'; } catch (e) {}
   if (vueMemo === 'carte') choisirVue('carte');
 }).catch(e => { $('#count').textContent = 'Impossible de charger la liste des circuits.' + (e && e.message ? ' (' + e.message + ')' : ''); });
-}
+})();
 </script>
 </body>
 </html>
