@@ -58,7 +58,9 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add -A gpx propositions
+          git add -A gpx
+          # le dossier propositions/ peut ne plus exister (proposition déjà préparée)
+          git add -A propositions 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -m "Préparation automatique de la proposition"
             git push origin HEAD:${{ steps.pr.outputs.branche }}
