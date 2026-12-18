@@ -749,9 +749,9 @@ $('#garmin').addEventListener('click', () => {
   window.open('https://connect.garmin.com/modern/courses', '_blank', 'noopener');
   telechargerGarmin(g); aideGarmin(false, false, g); });
 // Annonce WhatsApp : jour et groupe choisis (mémorisés), le reste vient de la fiche ; *…* = gras WhatsApp
-// Groupes cochés, dans l'ordre : « Groupe 2 », « Groupes 1 et 2 », « Groupes 1, 2 et 3 »
+// Groupes cochés, dans l'ordre : « Groupe 2 », « Groupe 1 et 2 », « Groupe 1, 2 et 3 »
 function groupesChoisis() { return Array.prototype.filter.call(document.querySelectorAll('#waGroupes input'), b => b.checked).map(b => b.value); }
-function texteGroupes(g) { return g.length < 2 ? 'Groupe ' + g[0] : 'Groupes ' + g.slice(0, -1).join(', ') + ' et ' + g[g.length - 1]; }
+function texteGroupes(g) { return g.length < 2 ? 'Groupe ' + g[0] : 'Groupe ' + g.slice(0, -1).join(', ') + ' et ' + g[g.length - 1]; }
 function messageWhatsApp(c) {
   const jour = $('#waJour').value, groupe = texteGroupes(groupesChoisis());
   const chiffres = [fmt(c.distanceKm) + ' km', '⛰ ' + fmt(c.denivelePositif) + ' m D+'];
