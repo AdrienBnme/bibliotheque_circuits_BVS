@@ -115,11 +115,12 @@ main{padding:22px 0 60px}
 .wa-champs{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
 .wa label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);flex:1 1 110px}
 .wa select{height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;font-weight:600}
-.wa-groupes{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);flex:1 1 170px}
+.wa-groupes{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);flex:1 1 100%}
 #waGroupes{display:flex;gap:6px}
-#waGroupes button{flex:1 1 0;height:48px;min-width:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:17px;font-weight:700;cursor:pointer}
-#waGroupes button[aria-pressed="true"]{background:var(--orange);border-color:var(--orange);color:#fff}
-.nfg #waGroupes button+button{margin-left:6px}.nfg .wa-groupes>*+*{margin-top:4px}
+.wa #waGroupes label{flex:1 1 0;min-width:0;white-space:nowrap;flex-direction:row;align-items:center;gap:7px;height:48px;padding:0 9px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer}
+#waGroupes input{width:20px;height:20px;margin:0;accent-color:var(--orange);flex:none}
+@media (max-width:379px){#waGroupes{flex-direction:column}.wa #waGroupes label{flex:none}}
+.nfg #waGroupes label{margin-right:8px;margin-bottom:6px}.nfg #waGroupes input{margin-right:8px}.nfg .wa-groupes>*+*{margin-top:4px}
 .btn.wa-btn{background:#25d366;border-color:#25d366;color:#fff;box-shadow:0 6px 16px rgba(37,211,102,.28);flex:2 1 220px;justify-content:center}
 .aide{display:none;background:#fff7f2;border:1.5px solid #f6c7b0;border-radius:12px;padding:12px 16px;margin:-6px 0 18px;font-size:15px;line-height:1.5}
 .aide.on{display:block}
@@ -281,7 +282,7 @@ body.mode-carte main{padding-bottom:16px}
    <h3>Annoncer la sortie sur WhatsApp</h3>
    <div class="wa-champs">
     <label>Jour<select id="waJour"><option>Samedi</option><option>Dimanche</option></select></label>
-    <div class="wa-groupes"><span>Groupe(s)</span><div id="waGroupes" role="group" aria-label="Groupes"><button type="button" aria-pressed="false" data-g="1">1</button><button type="button" aria-pressed="false" data-g="2">2</button><button type="button" aria-pressed="false" data-g="3">3</button></div></div>
+    <div class="wa-groupes"><span>Groupe(s)</span><div id="waGroupes" role="group" aria-label="Groupes"><label><input type="checkbox" value="1">Groupe 1</label><label><input type="checkbox" value="2">Groupe 2</label><label><input type="checkbox" value="3">Groupe 3</label></div></div>
     <button class="btn wa-btn" id="waEnvoyer"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 001.8-1.2 2.2 2.2 0 00.1-1.3c0-.1-.2-.2-.4-.3z"/></svg>Partager sur WhatsApp</button>
    </div>
   </div>
@@ -749,7 +750,7 @@ $('#garmin').addEventListener('click', () => {
   telechargerGarmin(g); aideGarmin(false, false, g); });
 // Annonce WhatsApp : jour et groupe choisis (mémorisés), le reste vient de la fiche ; *…* = gras WhatsApp
 // Groupes cochés, dans l'ordre : « Groupe 2 », « Groupes 1 et 2 », « Groupes 1, 2 et 3 »
-function groupesChoisis() { return Array.prototype.filter.call(document.querySelectorAll('#waGroupes button'), b => b.getAttribute('aria-pressed') === 'true').map(b => b.getAttribute('data-g')); }
+function groupesChoisis() { return Array.prototype.filter.call(document.querySelectorAll('#waGroupes input'), b => b.checked).map(b => b.value); }
 function texteGroupes(g) { return g.length < 2 ? 'Groupe ' + g[0] : 'Groupes ' + g.slice(0, -1).join(', ') + ' et ' + g[g.length - 1]; }
 function messageWhatsApp(c) {
   const jour = $('#waJour').value, groupe = texteGroupes(groupesChoisis());
@@ -767,17 +768,15 @@ function messageWhatsApp(c) {
   // Groupes mémorisés (« 1,3 ») ; ancien choix unique (bvs-waGroupe) repris ; au moins un groupe reste coché
   let g = ['1'];
   try { const v = localStorage.getItem('bvs-waGroupes') || localStorage.getItem('bvs-waGroupe'); if (v) g = v.split(','); } catch (e) {}
-  const boutons = document.querySelectorAll('#waGroupes button');
-  Array.prototype.forEach.call(boutons, b => {
-    b.setAttribute('aria-pressed', g.indexOf(b.getAttribute('data-g')) >= 0 ? 'true' : 'false');
-    b.addEventListener('click', () => {
-      const actif = b.getAttribute('aria-pressed') === 'true';
-      if (actif && groupesChoisis().length === 1) { toast('Choisis au moins un groupe'); return; }
-      b.setAttribute('aria-pressed', actif ? 'false' : 'true');
+  const cases = document.querySelectorAll('#waGroupes input');
+  Array.prototype.forEach.call(cases, b => {
+    b.checked = g.indexOf(b.value) >= 0;
+    b.addEventListener('change', () => {
+      if (!groupesChoisis().length) { b.checked = true; toast('Choisis au moins un groupe'); return; }
       try { localStorage.setItem('bvs-waGroupes', groupesChoisis().join(',')); } catch (e) {}
     });
   });
-  if (!groupesChoisis().length) boutons[0].setAttribute('aria-pressed', 'true');
+  if (!groupesChoisis().length) cases[0].checked = true;
 })();
 $('#waEnvoyer').addEventListener('click', () => {
   if (!courant) return;
