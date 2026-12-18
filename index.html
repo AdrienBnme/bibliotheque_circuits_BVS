@@ -100,7 +100,7 @@ main{padding:22px 0 60px}
 .btn-plein svg{display:block}
 .profil{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--ombre);margin-top:12px;padding:10px 12px 6px;position:relative}
 .profil h3{margin:0 0 4px;font-size:15px;font-weight:600}
-#prof{width:100%;height:164px;display:block}
+#prof{width:100%;height:150px;display:block}
 #prof .area{fill:var(--orange);opacity:.22}
 #prof .ln{fill:none;stroke:var(--orange2);stroke-width:2}
 #prof text{fill:var(--mute);font-size:12px}
@@ -428,12 +428,12 @@ function hav(a, b) { const r = Math.PI / 180, dl = (b[0]-a[0])*r, dn = (b[1]-a[1
 
 let profilData = null, marqueur = null;
 function dessinerProfil() {
-  const svg = $('#prof'); const W = svg.clientWidth, H = 164;
+  const svg = $('#prof'); const W = svg.clientWidth, H = 150;
   if (!profilData || !W) { svg.innerHTML = ''; return; }
   const { km, ele } = profilData;
   const pts = km.map((k, i) => [k, ele[i]]).filter(p => p[1] != null && Number.isFinite(p[1]));
   if (pts.length < 2) { svg.innerHTML = `<text x="8" y="40">Pas d'altitude dans ce fichier GPX</text>`; return; }
-  const L = 38, R = 26, T = 22, B = 22, maxK = km[km.length - 1] || 1;
+  const L = 38, R = 26, T = 8, B = 22, maxK = km[km.length - 1] || 1;
   let lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1]));
   const pad = Math.max(10, (hi - lo) * .1); lo = Math.floor((lo - pad) / 10) * 10; hi = Math.ceil((hi + pad) / 10) * 10;
   const X = k => L + k / maxK * (W - L - R), Y = e => T + (hi - e) / (hi - lo) * (H - T - B);
@@ -442,7 +442,6 @@ function dessinerProfil() {
   for (let k = 0; k <= maxK; k += step) g += `<line x1="${X(k)}" x2="${X(k)}" y1="${T}" y2="${H-B}"/>` + (X(k) < W - R - 12 ? `<text x="${X(k)}" y="${H-6}" text-anchor="middle">${k}</text>` : '');
   g += `<text class="unite" x="${W-2}" y="${H-6}" text-anchor="end">km</text>`;
   for (const e of [lo, Math.round((lo+hi)/2), hi]) g += `<line x1="${L}" x2="${W-R}" y1="${Y(e)}" y2="${Y(e)}"/><text x="${L-4}" y="${Y(e)+4}" text-anchor="end">${e}</text>`;
-  g += `<text class="unite" x="${L-4}" y="${T-8}" text-anchor="end">m</text>`;
   g += '</g>';
   const d = pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('');
   svg.innerHTML = g + `<path class="area" d="${d}L${X(pts[pts.length - 1][0])} ${H-B}L${X(pts[0][0])} ${H-B}Z"/><path class="ln" d="${d}"/><line id="cur" y1="${T}" y2="${H-B}" stroke="currentColor" opacity="0"/>`;
