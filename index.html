@@ -20,6 +20,8 @@
 <style>
 .fleche-sens { background: none; border: 0; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff); -webkit-filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff); }
 .fleche-sens svg { display: block; }
+.borne-km { background: none; border: 0; }
+.borne-km span { display: block; width: 26px; height: 18px; line-height: 14px; text-align: center; background: #fff; color: #1d1b1a; border: 2px solid #f05a22; border-radius: 9px; font: 700 11px/14px Inter, system-ui, sans-serif; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
 :root{color-scheme:light;
  --bg:#fbf7f4;--card:#fff;--ink:#1d1b1a;--mute:#6b6460;--line:#f0e6df;
  --noir:#1d1b1a;--orange:#f05a22;--orange2:#d8431a;--trait:#1d1b1a;--sun:#f05a22;
@@ -482,6 +484,15 @@ function fleches(d) {
   }
   return res;
 }
+// Bornes kilométriques tous les 10 km (pas de borne à moins de 2 km de l'arrivée).
+function bornes(d) {
+  const total = d.km[d.km.length - 1], res = [];
+  for (let k = 10; k < total - 2; k += 10) {
+    res.push(L_.marker(pointAuKm(d, k), { interactive: false, keyboard: false, zIndexOffset: 500,
+      icon: L_.divIcon({ className: 'borne-km', html: '<span>' + k + '</span>', iconSize: [26, 18], iconAnchor: [13, 9] }) }));
+  }
+  return res;
+}
 // Plein écran de la carte : vraie API Fullscreen quand elle existe (Android, ordinateur),
 // sinon (iPhone) la carte occupe tout l'écran en position fixe.
 const ICONE_PLEIN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
@@ -616,6 +627,7 @@ function selectionner(num, proches) {
     L_.polyline(t, { color: '#fff', weight: 8, opacity: .95, interactive: false }),
     L_.polyline(t, { color: '#f05a22', weight: 4.5, interactive: false }),
     ...fleches({ pts: t, km }),
+    ...bornes({ pts: t, km }),
   ]).addTo(carteTout);
   const autres = (proches || []).filter(x => x.numero !== num);
   $('#mfiche').innerHTML = `<div class="mf-haut"><div class="num">${esc(c.numero)}</div><h2>${esc(c.nom)}</h2></div>`
@@ -673,6 +685,7 @@ async function ouvrir(num) {
         L_.polyline(profilData.pts, { color: '#fff', weight: 8, opacity: .9 }),
         L_.polyline(profilData.pts, { color: '#f05a22', weight: 4.5 }),
         ...fleches(profilData),
+        ...bornes(profilData),
         L_.circleMarker(profilData.pts[profilData.pts.length - 1], { radius: 7, color: '#fff', weight: 3, fillColor: '#141416', fillOpacity: 1 }).bindTooltip('Arrivée'),
         L_.circleMarker(profilData.pts[0], { radius: 8, color: '#fff', weight: 3, fillColor: '#1fa34a', fillOpacity: 1 }).bindTooltip('Départ'),
       ]).addTo(carte);
