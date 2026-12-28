@@ -65,7 +65,7 @@ Secteur : ligne cachée `Secteur : Tarn` (ou `Lauragais`, `Sud`) dans la descrip
 ## Bon à savoir
 
 - Le site est public : toute personne qui a le lien peut voir les circuits.
-- Le fond de carte vient d'OpenStreetMap ; la bibliothèque de carte (Leaflet) est incluse dans le dossier `vendor`.
+- Le fond de carte par défaut est IGN Plan (Géoplateforme) ; OpenStreetMap et d'autres fonds restent au choix sur les cartes ; la bibliothèque de carte (Leaflet) est incluse dans le dossier `vendor`.
 - Les adhérents peuvent ajouter le site à l'écran d'accueil de leur téléphone (menu du navigateur › « Ajouter à l'écran d'accueil »).
 
 ## Propositions de circuits par les adhérents
