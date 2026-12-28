@@ -374,9 +374,12 @@ function majFavoriFiche() {
   $('#ffav').setAttribute('aria-pressed', f); $('#ffav').setAttribute('aria-label', f ? 'Retirer des favoris' : 'Ajouter aux favoris');
 }
 
+// Adresse d'une tuile IGN (Géoplateforme, sans clé), commune aux miniatures et aux cartes
+const tuileIgn = (couche, format, z, x, y) => `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${couche}&STYLE=normal&FORMAT=${format}&TILEMATRIXSET=PM&TILEMATRIX=${z}&TILEROW=${y}&TILECOL=${x}`;
+
 function miniature(pts) {
   if (!pts || !pts.length) return '';
-  // Miniature sur fond OpenStreetMap : projection Web Mercator, zoom fractionnel pour cadrer le tracé
+  // Miniature sur fond IGN Plan : projection Web Mercator, zoom fractionnel pour cadrer le tracé
   const petit = matchMedia('(max-width:460px)').matches;
   const W = petit ? 80 : 96, H = petit ? 72 : 80, m = 7, T = 256;
   const merc = (lat, lon, z) => { const n = T * 2 ** z, s = Math.sin(lat * Math.PI / 180);
@@ -391,7 +394,7 @@ function miniature(pts) {
   let tuiles = '';
   for (let tx = Math.floor(x0 / T); tx <= Math.floor((x0 + W / s) / T); tx++)
     for (let ty = Math.floor(y0 / T); ty <= Math.floor((y0 + H / s) / T); ty++)
-      tuiles += `<img src="https://tile.openstreetmap.org/${z}/${tx}/${ty}.png" alt="" loading="lazy" style="left:${((tx*T - x0) * s).toFixed(1)}px;top:${((ty*T - y0) * s).toFixed(1)}px;width:${(T*s).toFixed(1)}px;height:${(T*s).toFixed(1)}px">`;
+      tuiles += `<img src="${tuileIgn('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'image/png', z, tx, ty)}" alt="" loading="lazy" style="left:${((tx*T - x0) * s).toFixed(1)}px;top:${((ty*T - y0) * s).toFixed(1)}px;width:${(T*s).toFixed(1)}px;height:${(T*s).toFixed(1)}px">`;
   const d = p0.map((p, i) => (i ? 'L' : 'M') + ((p[0]*f - x0) * s).toFixed(1) + ' ' + ((p[1]*f - y0) * s).toFixed(1)).join('');
   return `<div class="mini" aria-hidden="true">${tuiles}<svg viewBox="0 0 ${W} ${H}"><path class="halo" d="${d}"/><path d="${d}"/></svg></div>`;
 }
@@ -537,16 +540,16 @@ document.addEventListener('webkitfullscreenchange', surSortiePlein);
 // Fonds de carte (choix mémorisé dans « bvs-fond ») et bouton plein écran, communs aux deux cartes
 function ajouterControles(m, el) {
   const osm = '© <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>';
-  const ign = (couche, format, style) => `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${couche}&STYLE=${style}&FORMAT=${format}&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`;
+  const ign = (couche, format) => tuileIgn(couche, format, '{z}', '{x}', '{y}');
   const ignAttr = '© <a href="https://www.ign.fr/">IGN</a> – Géoplateforme';
   const fonds = {
+    'IGN Plan': L_.tileLayer(ign('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'image/png'), { maxZoom: 19, attribution: ignAttr }),
     'OpenStreetMap': L_.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: osm }),
     'CyclOSM (vélo)': L_.tileLayer('https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png', { subdomains: 'abc', maxZoom: 20, attribution: '<a href="https://www.cyclosm.org">CyclOSM</a> | ' + osm }),
     'OpenTopoMap (relief)': L_.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { subdomains: 'abc', maxZoom: 17, attribution: osm + ', SRTM | Style © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)' }),
-    'IGN Plan': L_.tileLayer(ign('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'image/png', 'normal'), { maxZoom: 19, attribution: ignAttr }),
-    'IGN Photos aériennes': L_.tileLayer(ign('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg', 'normal'), { maxZoom: 19, attribution: ignAttr }),
+    'IGN Photos aériennes': L_.tileLayer(ign('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg'), { maxZoom: 19, attribution: ignAttr }),
   };
-  let choix = 'OpenStreetMap';
+  let choix = 'IGN Plan';
   try { const f = localStorage.getItem('bvs-fond'); if (fonds[f]) choix = f; } catch (e) {}
   fonds[choix].addTo(m);
   L_.control.layers(fonds, null, { position: 'topright' }).addTo(m);
@@ -862,7 +865,7 @@ charger('circuits.json?v=' + Date.now()).then(t => JSON.parse(t)).then(d => {
   circuits = d.circuits || [];
   avecIbp = circuits.some(c => c.ibp != null);
   catalogueVersion = d.misAJour || '';
-  if (d.misAJour) $('#maj').textContent = `Catalogue mis à jour le ${new Date(d.misAJour).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}. Fonds de carte © contributeurs OpenStreetMap.`;
+  if (d.misAJour) $('#maj').textContent = `Catalogue mis à jour le ${new Date(d.misAJour).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}. Fonds de carte © IGN – Géoplateforme, © contributeurs OpenStreetMap.`;
   rendreListe(); route();
   let vueMemo = 'liste'; try { vueMemo = localStorage.getItem('bvs-vue') || 'liste'; } catch (e) {}
   if (vueMemo === 'carte') choisirVue('carte');
