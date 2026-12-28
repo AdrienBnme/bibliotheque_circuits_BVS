@@ -199,16 +199,20 @@ body.mode-carte main{padding-bottom:16px}
  .chip{height:34px;padding:0 11px;border-radius:999px;font-size:14px}
  .chip.fav svg{width:15px;height:15px}.chip.fav .mes{display:none}.chip.fav .court{display:inline}
  select.chip{font-size:16px;padding:0 26px 0 11px;background-position:right 9px center}
+ /* Les 5 tranches de distance tiennent sur une seule ligne : « km » n'est écrit que sur la dernière */
+ .chip[data-f]{padding:0 9px;white-space:nowrap}.chip .u{display:none}
  header{border-radius:0 0 22px 22px}
  main{padding-top:14px}.count{margin-bottom:10px;font-size:14px}
  .card h2{font-size:20px}
  #installe{font-size:14px}
 }
+@media(max-width:350px){.chips{gap:4px}.chip[data-f]{padding:0 5px}.chip.fav{padding:0 8px;gap:4px}select.chip{padding:0 20px 0 8px;background-position:right 7px center}}
 @media(max-width:600px){.fhead .num{font-size:44px;min-width:70px;height:70px}.btn{flex:1 1 auto;justify-content:center}}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
 
 /* Anciens navigateurs (iOS < 14.5, Chrome < 84) : pas de « gap » en flexbox, on le remplace par des marges */
 .nfg .tools>*,.nfg .chips>*,.nfg .actions>*,.nfg .wa-champs>*,.nfg .kpis>*,.nfg .meta>*{margin-right:8px;margin-bottom:6px}
+@media(max-width:600px){.nfg .chips>*{margin-right:4px}}
 .nfg .top>*+*,.nfg .fbar .wrap>*+*,.nfg .fhead>*+*,.nfg .barre>*+*,.nfg .mf-haut>*+*,.nfg .mf-bas>*+*,.nfg #installe>*+*{margin-left:10px}
 .nfg .wa label>*+*{margin-top:4px}
 </style>
@@ -225,8 +229,9 @@ body.mode-carte main{padding-bottom:16px}
     <input id="q" type="search" placeholder="N°, nom ou village traversé…" aria-label="Chercher un circuit par numéro ou nom" autocomplete="off"></label>
    <div class="chips" id="chips">
     <button class="chip" data-f="all" aria-pressed="true">Tous</button>
-    <button class="chip" data-f="s" aria-pressed="false">&lt; 60 km</button>
-    <button class="chip" data-f="m" aria-pressed="false">60–90 km</button>
+    <button class="chip" data-f="s" aria-pressed="false">&lt; 60<span class="u"> km</span></button>
+    <button class="chip" data-f="m" aria-pressed="false">60–75<span class="u"> km</span></button>
+    <button class="chip" data-f="n" aria-pressed="false">75–90<span class="u"> km</span></button>
     <button class="chip" data-f="l" aria-pressed="false">&gt; 90 km</button>
     <button class="chip fav" id="favs" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span class="mes">Mes favoris</span><span class="court">Favoris</span></button>
     <select class="chip" id="secteur" aria-label="Secteur">
@@ -389,7 +394,8 @@ function visibles() {
     if (seulFavoris && !estFavori(c.numero)) return false;
     if (secteur && c.secteur !== secteur) return false;
     if (filtre === 's' && c.distanceKm >= 60) return false;
-    if (filtre === 'm' && (c.distanceKm < 60 || c.distanceKm > 90)) return false;
+    if (filtre === 'm' && (c.distanceKm < 60 || c.distanceKm > 75)) return false;
+    if (filtre === 'n' && (c.distanceKm <= 75 || c.distanceKm > 90)) return false;
     if (filtre === 'l' && c.distanceKm <= 90) return false;
     if (!q) return true;
     if (/^\d+$/.test(q)) return String(c.numero).startsWith(q);

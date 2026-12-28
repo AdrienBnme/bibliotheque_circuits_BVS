@@ -6,7 +6,7 @@ Un petit site web, sans base de données ni abonnement : les adhérents ouvrent 
 
 - La liste de tous les circuits, chacun avec son **numéro**, sa distance, son dénivelé et une miniature du tracé.
 - Une recherche : taper **22** puis Entrée ouvre directement le circuit n° 22.
-- Des filtres par distance (< 60 km, 60–90 km, > 90 km) et un tri par numéro, distance ou dénivelé.
+- Des filtres par distance (< 60 km, 60–75 km, 75–90 km, > 90 km) et un tri par numéro, distance ou dénivelé.
 - Une fiche par circuit : carte, profil d'altitude, bouton **Télécharger le GPX**, bouton **Copier le lien** et point de départ dans Google Maps.
 - Chaque circuit a son propre lien, par exemple `https://…/#c22`, à coller dans le message du club : « Samedi, circuit 22 ».
 
