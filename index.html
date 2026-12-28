@@ -69,7 +69,7 @@ main{padding:22px 0 60px}
 .kpi b{display:block;font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:700;font-size:24px;color:var(--ink)}
 .kpi span{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
 .kpi.ibp b{color:var(--orange2)}
-/* Difficulté selon l'IBP, comme les pistes de ski (seuils dans la fonction niveau) */
+/* Difficulté selon l'IBP, comme les pistes de ski (seuils dans difficulte.js) */
 .niv-vert{background:#1a7f3c!important;border-color:#1a7f3c!important}.niv-bleu{background:#1763b8!important;border-color:#1763b8!important}
 .niv-rouge{background:#c4161c!important;border-color:#c4161c!important}.niv-noir{background:#1d1b1a!important;border-color:#1d1b1a!important}
 .kpi[class*=niv-] b,.kpi[class*=niv-] span,.stat[class*=niv-] .big,.stat[class*=niv-] span{color:#fff}
@@ -343,6 +343,7 @@ body.mode-carte main{padding-bottom:16px}
 window.onerror = function (m) { var c = document.getElementById('count'); if (c && /^Chargement/.test(c.textContent)) c.textContent = 'Ce navigateur est trop ancien pour afficher les circuits (il faut iOS 11 ou plus récent sur iPhone, Android 5 ou Chrome à jour sur Android). Détail : ' + m; };
 </script>
 <script src="vendor/leaflet/leaflet.js"></script>
+<script src="difficulte.js"></script>
 <script>
 // Tout le code dans une fonction (et non un simple bloc { }) : les anciens Safari (iOS 10-12)
 // gèrent mal les fonctions déclarées dans un bloc et perdent alors la variable $.
@@ -352,12 +353,8 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 const fmt = n => n == null ? '–' : n.toLocaleString('fr-FR');
 let circuits = [], filtre = 'all', courant = null, gpxTxt = null, carte = null, couche = null;
 let avecIbp = false, secteur = '';
-// Niveau de difficulté selon l'IBP : seuils choisis pour les circuits du club, pas un barème officiel
-function niveau(ibp) {
-  if (ibp == null) return null;
-  return ibp < 40 ? { nom: 'Facile', classe: 'niv-vert' } : ibp < 50 ? { nom: 'Moyen', classe: 'niv-bleu' }
-    : ibp < 65 ? { nom: 'Difficile', classe: 'niv-rouge' } : { nom: 'Très difficile', classe: 'niv-noir' };
-}
+// Difficulté selon l'IBP : niveaux et seuils dans difficulte.js, partagés avec l'aperçu des propositions
+const niveau = window.Difficulte.niveau;
 const pastilleIbp = ibp => { const n = niveau(ibp);
   return `<div class="kpi ibp${n ? ` ${n.classe}" title="${n.nom}` : ''}"><b>${ibp != null ? fmt(ibp) : '–'}</b><span>IBP</span></div>`; };
 const ETOILE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';

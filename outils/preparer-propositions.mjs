@@ -213,7 +213,14 @@ function denivelePlus(fichier) {
   catch (e) { return null; }
 }
 
+// Jusqu'à 3 essais : sans IBP, le circuit n'aurait pas de couleur de difficulté
 async function ibp(fichier) {
+  for (let essai = 1; ; essai++) {
+    try { return await demanderIbp(fichier); }
+    catch (e) { if (essai === 3) throw e; await new Promise(ok => setTimeout(ok, essai * 3000)); }
+  }
+}
+async function demanderIbp(fichier) {
   const cle = (process.env.IBP_API_KEY || '').trim();
   if (!cle) return null;
   const form = new FormData();
@@ -224,7 +231,24 @@ async function ibp(fichier) {
   let j;
   try { j = JSON.parse(brut.toString('utf8')); } catch { j = JSON.parse(brut.toString('latin1')); }
   const v = j && j.bicycle && j.bicycle.ibp;
-  return v != null ? parseInt(v, 10) : null;
+  if (v == null || !Number.isFinite(parseInt(v, 10))) throw new Error('réponse IBP sans valeur');
+  return parseInt(v, 10);
+}
+
+// Circuit ajouté dont l'IBP manque (service indisponible la première fois, ou GPX ajouté à la main) : on le complète
+async function completerIbp(listeMain) {
+  const main = readFileSync(listeMain, 'utf8').split('\n').map(l => l.replace(/^gpx\//, '').trim());
+  for (const f of readdirSync(dossierGpx).filter(f => /\.gpx$/i.test(f) && !main.includes(f))) {
+    const chemin = join(dossierGpx, f), xml = readFileSync(chemin, 'utf8');
+    const desc = (xml.match(/<desc>([\s\S]*?)<\/desc>/) || [])[1];
+    if (desc == null || /IBP[^:\n]*:\s*\d+/i.test(desc)) continue;
+    try {
+      const v = await ibp(chemin);
+      if (v == null) continue;
+      writeFileSync(chemin, xml.replace('</desc>', () => `\nIBP index (cyclisme) : ${v}</desc>`));
+      console.log(`IBP complété : ${f} -> ${v}`);
+    } catch (e) { console.error(`IBP de ${f} : ${e.message}`); }
+  }
 }
 
 function maxNumero(noms) { return Math.max(0, ...noms.map(numero).filter(n => n != null)); }
@@ -275,7 +299,7 @@ async function preparer(id, resume) {
   if (dplus == null) alertes.push('D+ gpx.studio non calculé (moteur absent).');
   let valIbp = null;
   try { valIbp = await ibp(sortie); } catch (e) { /* signalé ci-dessous */ }
-  if (valIbp == null) alertes.push('IBP non calculé (clé IBP_API_KEY absente ou service indisponible).');
+  if (valIbp == null) alertes.push('IBP non calculé (clé IBP_API_KEY absente ou service indisponible) : pas de couleur de difficulté. Pour réessayer : Actions › Préparer une proposition › Run workflow, avec le numéro de cette pull request.');
   const source = `Source : proposé par ${p.prenom || 'un adhérent'} le ${String(p.recu || new Date().toISOString()).slice(0, 10)}${lien ? ` (${lien})` : ''}`;
   desc.push(...(valIbp != null ? [`IBP index (cyclisme) : ${valIbp}`] : []), ...(dplus != null ? [`Dénivelé positif : ${dplus} m (calculé avec gpx.studio)`] : []), source);
   writeFileSync(sortie, ecrireGpx(nomComplet, desc.join('\n'), pts));
@@ -305,7 +329,7 @@ function verifierNumeros(listeMain, resume) {
 }
 
 const resume = [];
-if (opt('--base')) verifierNumeros(opt('--base'), resume);
+if (opt('--base')) { verifierNumeros(opt('--base'), resume); await completerIbp(opt('--base')); }
 if (existsSync(dossierProps)) {
   for (const id of readdirSync(dossierProps).filter(d => existsSync(join(dossierProps, d, 'proposition.json'))).sort()) {
     try { await preparer(id, resume); }
