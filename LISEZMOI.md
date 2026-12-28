@@ -73,7 +73,7 @@ Secteur : ligne cachée `Secteur : Tarn` (ou `Lauragais`, `Sud`) dans la descrip
 Les adhérents proposent un circuit depuis la page **Proposer un circuit** (`proposer.html`, lien en bas de la liste) : un fichier GPX, plus le code du club.
 
 1. Le relais (Google Apps Script, `relais/apps-script.gs`, dans le compte Google d'Adrien) vérifie le code et le fichier, puis crée une *pull request* « Proposition : … ».
-2. Le workflow **Préparer une proposition** donne le numéro suivant, complète les altitudes manquantes (IGN), calcule le D+ avec le moteur de gpx.studio, l'IBP, le secteur, écrit la description au modèle du club, retire heures et cardio du GPX, puis poste en commentaire un aperçu avec captures téléphone et ordinateur.
+2. Le workflow **Préparer une proposition** donne le numéro suivant, complète les altitudes manquantes (IGN), calcule le D+ avec le moteur de gpx.studio, l'IBP (qui donne la couleur de difficulté, seuils dans `difficulte.js`), le secteur, écrit la description au modèle du club, retire heures et cardio du GPX, puis poste en commentaire un aperçu avec captures téléphone et ordinateur.
 3. **Merge** = publication sur le site. **Close** = refus. Pour retoucher la description avant : *Files changed › … › Edit file* ; l'aperçu est refait tout seul.
 
 Si deux propositions sont ouvertes en même temps, publier la première, puis cliquer **Update branch** sur la seconde : son numéro est recalculé.

@@ -69,6 +69,10 @@ main{padding:22px 0 60px}
 .kpi b{display:block;font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:700;font-size:24px;color:var(--ink)}
 .kpi span{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
 .kpi.ibp b{color:var(--orange2)}
+/* Difficulté selon l'IBP, comme les pistes de ski (seuils dans difficulte.js) */
+.niv-vert{background:#1a7f3c!important;border-color:#1a7f3c!important}.niv-bleu{background:#1763b8!important;border-color:#1763b8!important}
+.niv-rouge{background:#c4161c!important;border-color:#c4161c!important}.niv-noir{background:#1d1b1a!important;border-color:#1d1b1a!important}
+.kpi[class*=niv-] b,.kpi[class*=niv-] span,.stat[class*=niv-] .big,.stat[class*=niv-] span{color:#fff}
 .mini{position:relative;width:96px;height:80px;overflow:hidden;border-radius:12px;border:1px solid var(--line);background:#eee9e2}
 .mini img{position:absolute;max-width:none;filter:saturate(.75)}
 .mini svg{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%}
@@ -339,6 +343,7 @@ body.mode-carte main{padding-bottom:16px}
 window.onerror = function (m) { var c = document.getElementById('count'); if (c && /^Chargement/.test(c.textContent)) c.textContent = 'Ce navigateur est trop ancien pour afficher les circuits (il faut iOS 11 ou plus récent sur iPhone, Android 5 ou Chrome à jour sur Android). Détail : ' + m; };
 </script>
 <script src="vendor/leaflet/leaflet.js"></script>
+<script src="difficulte.js"></script>
 <script>
 // Tout le code dans une fonction (et non un simple bloc { }) : les anciens Safari (iOS 10-12)
 // gèrent mal les fonctions déclarées dans un bloc et perdent alors la variable $.
@@ -348,6 +353,10 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 const fmt = n => n == null ? '–' : n.toLocaleString('fr-FR');
 let circuits = [], filtre = 'all', courant = null, gpxTxt = null, carte = null, couche = null;
 let avecIbp = false, secteur = '';
+// Difficulté selon l'IBP : niveaux et seuils dans difficulte.js, partagés avec l'aperçu des propositions
+const niveau = window.Difficulte.niveau;
+const pastilleIbp = ibp => { const n = niveau(ibp);
+  return `<div class="kpi ibp${n ? ` ${n.classe}" title="${n.nom}` : ''}"><b>${ibp != null ? fmt(ibp) : '–'}</b><span>IBP</span></div>`; };
 const ETOILE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
 // Favoris : numéros des circuits enregistrés sur le téléphone (localStorage « bvs-favoris »)
 let favoris = [], seulFavoris = false;
@@ -409,7 +418,7 @@ function rendreListe() {
   $('#favs').setAttribute('aria-pressed', seulFavoris);
   $('#liste').innerHTML = v.length ? v.map(c => `<li><button class="etoile" data-fav="${c.numero}" aria-pressed="${estFavori(c.numero)}" aria-label="${estFavori(c.numero) ? 'Retirer' : 'Ajouter'} le circuit ${c.numero} ${estFavori(c.numero) ? 'des' : 'aux'} favoris">${ETOILE}</button><a class="card" href="#c${c.numero}">
     <div class="num">${esc(c.numero)}</div>
-    <div><h2>${esc(c.nom)}</h2><div class="kpis"><div class="kpi"><b>${fmt(c.distanceKm)}</b><span>km</span></div><div class="kpi"><b>${fmt(c.denivelePositif)}</b><span>m D+</span></div>${avecIbp ? `<div class="kpi ibp"><b>${c.ibp != null ? fmt(c.ibp) : '–'}</b><span>IBP</span></div>` : ''}</div></div>
+    <div><h2>${esc(c.nom)}</h2><div class="kpis"><div class="kpi"><b>${fmt(c.distanceKm)}</b><span>km</span></div><div class="kpi"><b>${fmt(c.denivelePositif)}</b><span>m D+</span></div>${avecIbp ? pastilleIbp(c.ibp) : ''}</div></div>
     ${miniature(c.apercu)}</a></li>`).join('')
     : seulFavoris && !favoris.length ? '<li class="empty">Pas encore de favori : touche l\'étoile d\'un circuit pour le retrouver ici.</li>'
     : '<li class="empty">Aucun circuit ne correspond.</li>';
@@ -637,7 +646,7 @@ function selectionner(num, proches) {
   ]).addTo(carteTout);
   const autres = (proches || []).filter(x => x.numero !== num);
   $('#mfiche').innerHTML = `<div class="mf-haut"><div class="num">${esc(c.numero)}</div><h2>${esc(c.nom)}</h2></div>`
-    + `<div class="mf-bas"><div class="kpis"><div class="kpi"><b>${fmt(c.distanceKm)}</b><span>km</span></div><div class="kpi"><b>${fmt(c.denivelePositif)}</b><span>m D+</span></div>${c.ibp != null ? `<div class="kpi ibp"><b>${fmt(c.ibp)}</b><span>IBP</span></div>` : ''}</div>`
+    + `<div class="mf-bas"><div class="kpis"><div class="kpi"><b>${fmt(c.distanceKm)}</b><span>km</span></div><div class="kpi"><b>${fmt(c.denivelePositif)}</b><span>m D+</span></div>${c.ibp != null ? pastilleIbp(c.ibp) : ''}</div>`
     + `<a class="btn primary" id="mfOuvrir" href="#c${c.numero}">Ouvrir</a></div>`
     + (autres.length ? `<div class="mf-autres">Passent aussi ici : ${autres.slice(0, 8).map(x => `<button data-n="${x.numero}">${x.numero}</button>`).join('')}</div>` : '')
     + `<button class="mf-x" aria-label="Fermer">×</button>`;
@@ -664,9 +673,9 @@ async function ouvrir(num) {
   courant = c;
   document.title = `Circuit ${c.numero} · ${c.nom} — BVS`;
   $('#fnum').textContent = c.numero; $('#fnom').textContent = c.nom; $('#fsect').textContent = c.secteur ? 'Secteur ' + c.secteur : ''; $('#fdesc').textContent = c.description || '';
-  $('#fstats').innerHTML = [[fmt(c.distanceKm), 'km'], [fmt(c.denivelePositif), 'm de dénivelé +'], ...(c.ibp != null ? [[fmt(c.ibp), 'IBP index (cyclisme)']] : []),
+  $('#fstats').innerHTML = [[fmt(c.distanceKm), 'km'], [fmt(c.denivelePositif), 'm de dénivelé +'], ...(c.ibp != null ? [[fmt(c.ibp), 'IBP · ' + niveau(c.ibp).nom, niveau(c.ibp).classe]] : []),
     [c.altMax != null ? fmt(c.altMax) : '–', 'm altitude max'], [c.boucle ? 'Boucle' : 'Aller', c.boucle ? 'retour au départ' : 'arrivée ailleurs']]
-    .map(([v, l]) => `<div class="stat"><div class="big">${esc(v)}</div><span>${esc(l)}</span></div>`).join('');
+    .map(([v, l, cl]) => `<div class="stat${cl ? ' ' + cl : ''}"><div class="big">${esc(v)}</div><span>${esc(l)}</span></div>`).join('');
   $('#dl').href = encodeURI(c.fichier); $('#dl').setAttribute('download', `BVS ${c.numero} - ${c.nom}.gpx`);
   $('#gmaps').href = `https://www.google.com/maps/search/?api=1&query=${c.depart[0]},${c.depart[1]}`;
   majFavoriFiche();
